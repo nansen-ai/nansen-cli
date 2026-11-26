@@ -21,6 +21,8 @@ import {
   validateResearchInput,
   validateFieldSelection,
   validateOutputOptions,
+  RETIRED_CHAINS,
+  supportedChains,
 } from '../input-validation.js';
 
 const EVM = '0x28c6c06298d514db089934071355e5743bf21d60';
@@ -415,13 +417,8 @@ describe('validateResearchInput', () => {
   });
 
   describe('chains', () => {
-    // Retired on 2026-11-25 and gone from every endpoint in the API spec.
-    // mantra and citrea retired too, but some endpoints still serve them, so
-    // they stay wherever the spec lists them.
-    const RETIRED_CHAINS = [
-      'algorand', 'aptos', 'bitlayer', 'chiliz', 'gravity', 'katana',
-      'plasma', 'sonic', 'stacks', 'ton', 'viction',
-    ];
+    // RETIRED_CHAINS: retired and gone from every endpoint in the API spec
+    // (mantra and citrea stay wherever the spec lists them).
 
     it('lists no retired chain', () => {
       expect(SCHEMA.chains.filter(chain => RETIRED_CHAINS.includes(chain))).toEqual([]);
@@ -443,6 +440,44 @@ describe('validateResearchInput', () => {
       expect(single.details.errors).toEqual([expect.objectContaining({ field: '--chain', code: 'invalid_field_value' })]);
       const list = check('research smart-money netflow', { chains: `ethereum,${chain}` });
       expect(list.details.errors).toEqual([expect.objectContaining({ field: '--chains', code: 'invalid_field_value' })]);
+    });
+
+    it('says ton was retired instead of suggesting tron', () => {
+      const error = check('research profiler counterparties-batch', { addresses: 'EQAbcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ', chain: 'ton' });
+      expect(error.message).toMatch(/^Chain 'ton' is not supported by nansen research profiler counterparties-batch\. Nansen retired this chain\. Supported chains: /);
+      expect(error.message).not.toContain('Did you mean');
+      expect(error.details.errors).toEqual([expect.objectContaining({ field: '--chain', code: 'invalid_field_value' })]);
+    });
+
+    it('treats a retired chain the same in any case and through --chains', () => {
+      const single = check('research token holders', { token: SOL_MINT, chain: 'TON' });
+      expect(single.message).toMatch(/^Chain 'TON' is not supported .*\. Nansen retired this chain\. Supported/);
+      const list = check('research smart-money netflow', { chains: 'ethereum,ton' });
+      expect(list.message).toContain("Chain 'ton' is not supported by nansen research smart-money netflow. Nansen retired this chain.");
+      expect(list.message).not.toContain('Did you mean');
+    });
+
+    // Every research command with a chain option, every retired chain: no
+    // "Did you mean" (ton would suggest tron), and the retired note.
+    it('never suggests a live chain for a retired one', () => {
+      const wrong = [];
+      for (const [path, leaf] of researchLeaves()) {
+        for (const option of ['chain', 'chains']) {
+          if (!leaf.options?.[option] || !supportedChains(leaf, option, API_ENDPOINTS)) continue;
+          for (const chain of RETIRED_CHAINS) {
+            const error = check(path.join(' '), { [option]: chain });
+            const message = error?.details.errors.find(e => e.field === `--${option}`)?.message ?? '';
+            if (message.includes('Did you mean') || !message.includes('Nansen retired this chain.')) {
+              wrong.push(`${path.join(' ')} --${option} ${chain}: ${message.slice(0, 120) || 'no chain error'}`);
+            }
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
+
+    it('still suggests tron for a typo of it', () => {
+      expect(check('research token holders', { token: SOL_MINT, chain: 'tronn' }).message).toContain("Did you mean 'tron'?");
     });
 
     it('rejects a chain the endpoint does not accept, with the supported list', () => {
