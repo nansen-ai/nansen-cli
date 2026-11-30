@@ -262,7 +262,9 @@ function compositeEndpoints(leaf, given) {
   for (const [name, spec] of Object.entries(leaf.options || {})) {
     if (!spec.endpoints || typeof spec.endpoints !== 'object') continue;
     const value = given?.has(name) ? given.get(name) : spec.default;
-    return [...new Set(splitList(value).map(item => spec.endpoints[item]).filter(Boolean))];
+    // Own keys only: `--include constructor` must not pick up Object.prototype.
+    const sections = splitList(value).filter(item => typeof item === 'string' && Object.hasOwn(spec.endpoints, item));
+    return [...new Set(sections.map(item => spec.endpoints[item]))];
   }
   return null;
 }

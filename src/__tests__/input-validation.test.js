@@ -860,6 +860,13 @@ describe('composite profiler commands validate --chain', () => {
     expect([...new Set(calls.map(call => call.endpoint))].sort()).toEqual([...listed(leaf)].sort());
   });
 
+  it.each(['constructor', '__proto__', 'toString'])('batch keeps checking the chain when --include also names %s', async (section) => {
+    const { calls, exitCode, output } = await runCaptured([...commands.batch, '--chain', 'tron', '--include', `pnl,${section}`]);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({ code: 'INVALID_PARAMS', details: { param: '--chain' } });
+  });
+
   it('computes each list from the endpoints the command calls', () => {
     const allowed = (path, args = {}) => {
       const [command, ...subArgs] = path.split(' ');
