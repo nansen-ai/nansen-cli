@@ -1702,15 +1702,6 @@ export class NansenAPI {
     });
   }
 
-  async smartMoneyDcas(params = {}) {
-    const { filters = {}, orderBy, pagination } = params;
-    return this.request('/api/v1/smart-money/dcas', {
-      filters,
-      order_by: orderBy,
-      pagination
-    });
-  }
-
   async smartMoneyHistoricalHoldings(params = {}) {
     const { chains = ['solana'], filters = {}, orderBy, pagination, days = 30, date } = params;
     return this.request('/api/v1/smart-money/historical-holdings', {
