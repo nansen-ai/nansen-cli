@@ -1351,8 +1351,13 @@
                 "include": {
                   "type": "string",
                   "default": "labels,balance",
-                  "description": "Comma-separated sections to fetch per address: labels, balance, pnl",
-                  "repeatable": true
+                  "description": "Comma-separated sections to fetch per address: labels, balance, pnl. --chain must be a chain every section's endpoint accepts, so pnl narrows the chains",
+                  "repeatable": true,
+                  "endpoints": {
+                    "labels": "/api/v1/profiler/address/labels",
+                    "balance": "/api/v1/profiler/address/current-balance",
+                    "pnl": "/api/v1/profiler/address/pnl"
+                  }
                 },
                 "delay": {
                   "type": "number",
@@ -1377,6 +1382,9 @@
             },
             "trace": {
               "description": "Multi-hop counterparty trace (BFS)",
+              "endpoints": [
+                "/api/v1/profiler/address/counterparties"
+              ],
               "options": {
                 "address": {
                   "type": "string",
@@ -1414,6 +1422,10 @@
             },
             "compare": {
               "description": "Compare two wallets (shared counterparties, tokens)",
+              "endpoints": [
+                "/api/v1/profiler/address/counterparties",
+                "/api/v1/profiler/address/current-balance"
+              ],
               "options": {
                 "addresses": {
                   "type": "string",

@@ -663,14 +663,25 @@ describe('schema-wide checks', () => {
     }
   });
 
-  it('knows the chains of every endpoint that restricts --chain', () => {
+  // Every research command with --chain needs a chain list to check against:
+  // its endpoint's, the endpoints a composite command lists, or an enum.
+  it('knows the chains of every research command with --chain', () => {
     // The general search takes any chain name as free text.
     const freeText = new Set(['/api/v1/search/general']);
     const missing = leaves
-      .filter(([, leaf]) => leaf.endpoint && (leaf.options?.chain || leaf.options?.chains) && !leaf.options?.chain?.enum)
-      .filter(([, leaf]) => !freeText.has(leaf.endpoint) && !API_ENDPOINTS[leaf.endpoint]?.chains?.length)
+      .filter(([, leaf]) => (leaf.options?.chain || leaf.options?.chains) && !leaf.options?.chain?.enum && !leaf.options?.chains?.enum)
+      .filter(([, leaf]) => !freeText.has(leaf.endpoint) && !supportedChains(leaf, leaf.options.chain ? 'chain' : 'chains', API_ENDPOINTS)?.length)
       .map(([words]) => words.join(' '));
     expect(missing).toEqual([]);
+  });
+
+  it('lists only known endpoints for composite commands', () => {
+    const listed = leaves.flatMap(([words, leaf]) => [
+      ...(leaf.endpoints || []),
+      ...Object.values(leaf.options || {}).flatMap(spec => Object.values(spec.endpoints || {})),
+    ].map(path => [words.join(' '), path]));
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.filter(([, path]) => !API_ENDPOINTS[path]?.chains?.length)).toEqual([]);
   });
 
   it('documents supportedChains in `nansen schema`', () => {
@@ -778,6 +789,119 @@ describe('schema-wide checks', () => {
     const documented = leaf.options.chain.default;
     expect(sent === undefined ? undefined : [].concat(sent), 'schema chain default differs from the chain sent').toEqual(documented === undefined ? undefined : [documented]);
     if (!Array.isArray(output.data)) expect(output.data._meta?.defaults?.chain).toBe(documented);
+  });
+});
+
+// profiler batch, trace and compare call several endpoints, so they accept the
+// chains every endpoint they call accepts (batch: those of its --include
+// sections), computed from src/api-endpoints.json.
+describe('composite profiler commands validate --chain', () => {
+  const SECOND_EVM = '0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
+  const commands = {
+    batch: ['research', 'profiler', 'batch', '--addresses', EVM, '--delay', '0'],
+    trace: ['research', 'profiler', 'trace', '--address', EVM, '--depth', '1', '--delay', '0'],
+    compare: ['research', 'profiler', 'compare', '--addresses', `${EVM},${SECOND_EVM}`],
+  };
+  const chainsOf = path => API_ENDPOINTS[path].chains;
+  const intersect = (...lists) => lists[0].filter(chain => lists.every(list => list.includes(chain)));
+  const LABELS = '/api/v1/profiler/address/labels';
+  const BALANCE = '/api/v1/profiler/address/current-balance';
+  const PNL = '/api/v1/profiler/address/pnl';
+  const COUNTERPARTIES = '/api/v1/profiler/address/counterparties';
+
+  it.each(Object.entries(commands).flatMap(([name, argv]) => ['notachain', 'sonic'].map(chain => [name, chain, argv])))('%s rejects --chain %s before any request', async (name, chain, argv) => {
+    const { calls, exitCode, output } = await runCaptured([...argv, '--chain', chain]);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({ success: false, code: 'INVALID_PARAMS', details: { param: '--chain', errors: [{ field: '--chain', code: 'invalid_field_value' }] } });
+    const hint = chain === 'sonic' ? ' Nansen retired this chain.' : '';
+    expect(output.error).toMatch(new RegExp(`^Chain '${chain}' is not supported by nansen research profiler ${name}\\.${hint.replace('.', '\\.')} Supported chains: all, `));
+  });
+
+  it.each(Object.entries(commands))('%s sends bsc as bnb', async (_name, argv) => {
+    const { calls, exitCode, output } = await runCaptured([...argv, '--chain', 'bsc']);
+    expect(exitCode, JSON.stringify(output)).toBeNull();
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every(call => call.body.chain === 'bnb')).toBe(true);
+  });
+
+  it('rejects the chain on the deprecated top-level profiler batch', async () => {
+    const { calls, exitCode, output } = await runCaptured(['profiler', 'batch', '--addresses', EVM, '--chain', 'notachain']);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({ code: 'INVALID_PARAMS', details: { param: '--chain' } });
+  });
+
+  it('batch accepts tron with the default sections and rejects it when pnl is included', async () => {
+    const ok = await runCaptured([...commands.batch, '--chain', 'tron']);
+    expect(ok.exitCode, JSON.stringify(ok.output)).toBeNull();
+    expect(ok.calls.map(call => [call.endpoint, call.body.chain])).toEqual([[LABELS, 'tron'], [BALANCE, 'tron']]);
+
+    for (const include of [['--include', 'pnl'], ['--include', 'labels,pnl'], ['--include', 'labels', '--include', 'pnl']]) {
+      const rejected = await runCaptured([...commands.batch, '--chain', 'tron', ...include]);
+      expect(rejected.exitCode).toBe(1);
+      expect(rejected.calls).toEqual([]);
+      expect(rejected.output.details.param).toBe('--chain');
+    }
+  });
+
+  // The schema's endpoint lists must name exactly what each handler calls, or
+  // the chain check would test the wrong endpoints.
+  it.each([
+    ['trace', commands.trace, leaf => leaf.endpoints],
+    ['compare', commands.compare, leaf => leaf.endpoints],
+    ['batch --include labels', [...commands.batch, '--include', 'labels'], leaf => [leaf.options.include.endpoints.labels]],
+    ['batch --include balance', [...commands.batch, '--include', 'balance'], leaf => [leaf.options.include.endpoints.balance]],
+    ['batch --include pnl', [...commands.batch, '--include', 'pnl'], leaf => [leaf.options.include.endpoints.pnl]],
+  ])('%s calls the endpoints its schema lists', async (_label, argv, listed) => {
+    const { calls, exitCode, output } = await runCaptured(argv);
+    expect(exitCode, JSON.stringify(output)).toBeNull();
+    const leaf = SCHEMA.commands.research.subcommands.profiler.subcommands[argv[2]];
+    expect([...new Set(calls.map(call => call.endpoint))].sort()).toEqual([...listed(leaf)].sort());
+  });
+
+  it.each(['constructor', '__proto__', 'toString'])('batch keeps checking the chain when --include also names %s', async (section) => {
+    const { calls, exitCode, output } = await runCaptured([...commands.batch, '--chain', 'tron', '--include', `pnl,${section}`]);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({ code: 'INVALID_PARAMS', details: { param: '--chain' } });
+  });
+
+  it('computes each list from the endpoints the command calls', () => {
+    const allowed = (path, args = {}) => {
+      const [command, ...subArgs] = path.split(' ');
+      const resolved = resolveResearchCommand(SCHEMA, command, subArgs);
+      return supportedChains(resolved.leaf, 'chain', API_ENDPOINTS, new Map(Object.entries(args)));
+    };
+    expect(allowed('research profiler trace')).toEqual(chainsOf(COUNTERPARTIES));
+    expect(allowed('research profiler compare')).toEqual(intersect(chainsOf(COUNTERPARTIES), chainsOf(BALANCE)));
+    expect(allowed('research profiler batch')).toEqual(intersect(chainsOf(LABELS), chainsOf(BALANCE)));
+    expect(allowed('research profiler batch', { include: 'labels,balance,pnl' })).toEqual(intersect(chainsOf(LABELS), chainsOf(BALANCE), chainsOf(PNL)));
+    expect(allowed('research profiler batch', { include: ['pnl'] })).toEqual(chainsOf(PNL));
+    expect(allowed('research profiler batch')).toContain('tron');
+    expect(allowed('research profiler batch', { include: 'labels,pnl' })).not.toContain('tron');
+  });
+
+  it('reads the chain lists from the endpoints map it is given, not a fixed list', () => {
+    const leaf = { endpoints: ['/a', '/b'], options: { chain: { type: 'string' } } };
+    expect(supportedChains(leaf, 'chain', { '/a': { chains: ['all', 'x', 'y'] }, '/b': { chains: ['y', 'all'] } })).toEqual(['all', 'y']);
+    // An endpoint without a chain list (or missing from the map): no check.
+    expect(supportedChains(leaf, 'chain', { '/a': { chains: ['x'] } })).toBeNull();
+    expect(supportedChains(leaf, 'chain', { '/a': { chains: ['x'] }, '/b': { chains: [] } })).toBeNull();
+
+    const batch = { options: { chain: { type: 'string' }, include: { default: 'a', endpoints: { a: '/a', b: '/b' } } } };
+    const endpoints = { '/a': { chains: ['x', 'y'] }, '/b': { chains: ['y'] } };
+    expect(supportedChains(batch, 'chain', endpoints)).toEqual(['x', 'y']);
+    expect(supportedChains(batch, 'chain', endpoints, new Map([['include', 'a,b']]))).toEqual(['y']);
+    // Only unknown sections: nothing is fetched, so nothing to check against.
+    expect(supportedChains(batch, 'chain', endpoints, new Map([['include', 'foo']]))).toBeNull();
+  });
+
+  it('documents supportedChains for each in `nansen schema`', () => {
+    const profiler = SCHEMA.commands.research.subcommands.profiler.subcommands;
+    expect(profiler.trace.supportedChains).toEqual(chainsOf(COUNTERPARTIES));
+    expect(profiler.compare.supportedChains).toEqual(intersect(chainsOf(COUNTERPARTIES), chainsOf(BALANCE)));
+    expect(profiler.batch.supportedChains).toEqual(intersect(chainsOf(LABELS), chainsOf(BALANCE)));
   });
 });
 

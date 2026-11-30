@@ -19,7 +19,7 @@ import { buildMcpCommands } from './commands/mcp.js';
 import { buildCompletionCommands } from './commands/completion.js';
 import { buildResearchCommands, RESEARCH_HISTORICAL_SUBCOMMANDS, RESEARCH_SUBCOMMANDS } from './commands/research.js';
 import { buildPagination, parseSort, parseCsvOption, rejectBlankOption, parseFiltersOption, withDateRangeMeta } from './query-options.js';
-import { resolveResearchCommand, validateResearchInput, validateDeclaredOptions, UNAVAILABLE_COMMANDS, SUBCOMMAND_ALIASES, validateOutputOptions, validateFieldSelection, unknownCommandError, normalizeFilterAddresses } from './input-validation.js';
+import { resolveResearchCommand, validateResearchInput, validateDeclaredOptions, supportedChains, UNAVAILABLE_COMMANDS, SUBCOMMAND_ALIASES, validateOutputOptions, validateFieldSelection, unknownCommandError, normalizeFilterAddresses } from './input-validation.js';
 import { enableAutoPagination, DEFAULT_MAX_PAGES, MAX_PAGES_LIMIT, locateRows } from './auto-paginate.js';
 export { buildPagination, parseSort };
 import { resolveAddress, isEnsName } from './ens.js';
@@ -57,8 +57,11 @@ function withSupportedChains(definition, endpoints) {
   (function walk(node) {
     if (!node || typeof node !== 'object') return;
     const chainOption = node.options?.chain ?? node.options?.chains;
-    const chains = endpoints[node.endpoint]?.chains;
-    if (chainOption && !chainOption.enum && chains?.length) node.supportedChains = chains;
+    // A composite command (batch) documents the chains of its default sections.
+    const chains = chainOption && !chainOption.enum
+      ? supportedChains(node, node.options.chain ? 'chain' : 'chains', endpoints)
+      : null;
+    if (chains?.length) node.supportedChains = chains;
     for (const child of Object.values(node.subcommands || {})) walk(child);
   })(copy.commands.research);
   return copy;
