@@ -251,8 +251,36 @@ function splitList(value) {
   return value.split(',').map(part => part.trim()).filter(Boolean);
 }
 
-/** Chains the command accepts for `option`, or null when unknown. */
-export function supportedChains(leaf, option, endpoints) {
+/**
+ * Endpoints a composite command (profiler batch, trace, compare) calls: the
+ * leaf's `endpoints` list, or, when an option maps its values to endpoints
+ * (batch `--include` section -> endpoint), the endpoints of the values given,
+ * or of the option's default. Null for a single-endpoint command.
+ */
+function compositeEndpoints(leaf, given) {
+  if (Array.isArray(leaf.endpoints)) return leaf.endpoints;
+  for (const [name, spec] of Object.entries(leaf.options || {})) {
+    if (!spec.endpoints || typeof spec.endpoints !== 'object') continue;
+    const value = given?.has(name) ? given.get(name) : spec.default;
+    return [...new Set(splitList(value).map(item => spec.endpoints[item]).filter(Boolean))];
+  }
+  return null;
+}
+
+/**
+ * Chains the command accepts for `option`, or null when unknown. A composite
+ * command accepts the chains every endpoint it calls accepts, computed from
+ * src/api-endpoints.json so `npm run endpoints:sync` keeps it current.
+ * `given` maps schema option names to the values given (batch: --include).
+ */
+export function supportedChains(leaf, option, endpoints, given) {
+  const composite = compositeEndpoints(leaf, given);
+  if (composite) {
+    const lists = composite.map(path => endpoints?.[path]?.chains);
+    // No endpoint, or one without a chain list: nothing to check against.
+    if (!lists.length || lists.some(list => !list?.length)) return null;
+    return lists[0].filter(chain => lists.every(list => list.includes(chain)));
+  }
   // The API spec is authoritative; a hand-written enum is only a fallback.
   const endpoint = endpoints?.[leaf.endpoint];
   if (endpoint?.chains?.length) return endpoint.chains;
@@ -279,7 +307,7 @@ function chainSuggestion(chain, allowed, knownChains) {
   return closestMatch(chain, allowed, CHAIN_SUGGESTION_CUTOFF);
 }
 
-function chainErrors(path, leaf, option, value, endpoints, knownChains) {
+function chainErrors(path, leaf, option, value, endpoints, knownChains, given) {
   const items = splitList(value);
   const errors = [];
   // --chain names one chain. Only --chains takes a list; "eth,sol" here would be
@@ -290,7 +318,7 @@ function chainErrors(path, leaf, option, value, endpoints, knownChains) {
     errors.push(fieldError('--chain', 'invalid_field_value', `Option '--chain' takes one chain; received: ${raw}.${hint}`));
     return errors;
   }
-  const allowed = supportedChains(leaf, option, endpoints);
+  const allowed = supportedChains(leaf, option, endpoints, given);
   if (!allowed) return [];
   for (const raw of items) {
     if (typeof raw !== 'string') continue;
@@ -529,7 +557,7 @@ export function validateResearchInput(resolved, { flags = {}, options = {}, endp
   const knownChains = new Set(chains);
   for (const option of ['chain', 'chains']) {
     if (!given.has(option) || isBlank(given.get(option))) continue;
-    errors.push(...chainErrors(path, leaf, option, given.get(option), endpoints, knownChains));
+    errors.push(...chainErrors(path, leaf, option, given.get(option), endpoints, knownChains, given));
   }
 
   if (errors.length) throw validationError(errors);
