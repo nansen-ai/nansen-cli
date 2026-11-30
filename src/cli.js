@@ -1518,6 +1518,30 @@ function searchWindowNote(searchMeta, summary, paginateAll) {
   return `Note: --search matched against only the first ${rows}; tokens ranked below them were not searched (_meta.search.complete: false). Widen the window with --limit <n> (max 1000) or --paginate, or narrow the candidates with --filters.`;
 }
 
+// Premium labels cost more, so the API sends free-tier labels unless asked,
+// and a wallet with no free-tier label comes back as "" (or null on some
+// paths). When `--premium-labels` was not passed at all (true or false) and
+// any row has a blank label, say the flag exists: in `_meta.hints` and on
+// stderr, so --fields/--table/--csv/--stream callers see it too.
+export const PREMIUM_LABELS_HINT = 'Some addresses have no label. Pass --premium-labels to include premium labels (Pro plan only, costs more credits; not available with x402 payment).';
+
+export function withPremiumLabelsHint(result, labelField, withLabels, errorOutput) {
+  if (withLabels !== undefined || !result || typeof result !== 'object' || Array.isArray(result)) return result;
+  let rows;
+  if (Array.isArray(result.data)) rows = result.data;
+  else if (Array.isArray(result.data?.data)) rows = result.data.data;
+  else return result;
+  const blank = rows.some(row => {
+    if (!row || typeof row !== 'object') return false;
+    const label = row[labelField];
+    return label === undefined || label === null || (typeof label === 'string' && label.trim() === '');
+  });
+  if (!blank) return result;
+  errorOutput(`Note: ${PREMIUM_LABELS_HINT} (_meta.hints)`);
+  const hints = Array.isArray(result._meta?.hints) ? result._meta.hints : [];
+  return { ...result, _meta: { ...result._meta, hints: [...hints, PREMIUM_LABELS_HINT] } };
+}
+
 // Build command handlers (returns object with handler functions)
 export function buildCommands(deps = {}) {
   // Allow dependency injection for testing
@@ -2163,15 +2187,20 @@ export function buildCommands(deps = {}) {
           }
           return result;
         },
-        'holders': () => apiInstance.tokenHolders({ tokenAddress, chain, labelType: onlySmartMoney ? 'smart_money' : 'all_holders', filters, orderBy, pagination, withLabels: resolveBooleanOption(options, flags, 'premium-labels') }),
+        'holders': async () => {
+          const withLabels = resolveBooleanOption(options, flags, 'premium-labels');
+          const result = await apiInstance.tokenHolders({ tokenAddress, chain, labelType: onlySmartMoney ? 'smart_money' : 'all_holders', filters, orderBy, pagination, withLabels });
+          return withPremiumLabelsHint(result, 'address_label', withLabels, errorOutput);
+        },
         'flows': () => {
           const label = options.label;
           return apiInstance.tokenFlows({ tokenAddress, chain, label, filters, orderBy, pagination, days, date });
         },
         'dex-trades': () => apiInstance.tokenDexTrades({ tokenAddress, chain, onlySmartMoney, filters, orderBy, pagination, days, date }),
-        'pnl': () => {
+        'pnl': async () => {
           const withLabels = resolveBooleanOption(options, flags, 'premium-labels');
-          return apiInstance.tokenPnlLeaderboard({ tokenAddress, chain, filters, orderBy, pagination, days, date, withLabels });
+          const result = await apiInstance.tokenPnlLeaderboard({ tokenAddress, chain, filters, orderBy, pagination, days, date, withLabels });
+          return withPremiumLabelsHint(result, 'trader_address_label', withLabels, errorOutput);
         },
         'who-bought-sold': () => {
           const buyOrSellRaw = options['buy-or-sell'];
@@ -2194,9 +2223,10 @@ export function buildCommands(deps = {}) {
         'jup-dca': () => apiInstance.tokenJupDca({ tokenAddress, filters, orderBy, pagination }),
         'perp-trades': () => apiInstance.tokenPerpTrades({ tokenSymbol, filters, orderBy, pagination, days, date }),
         'perp-positions': () => apiInstance.tokenPerpPositions({ tokenSymbol, filters, orderBy, pagination }),
-        'perp-pnl-leaderboard': () => {
+        'perp-pnl-leaderboard': async () => {
           const withLabels = resolveBooleanOption(options, flags, 'premium-labels');
-          return apiInstance.tokenPerpPnlLeaderboard({ tokenSymbol, filters, orderBy, pagination, days, date, withLabels });
+          const result = await apiInstance.tokenPerpPnlLeaderboard({ tokenSymbol, filters, orderBy, pagination, days, date, withLabels });
+          return withPremiumLabelsHint(result, 'trader_address_label', withLabels, errorOutput);
         },
         'top-tokens': () => {
           const marketCapGroup = options['market-cap'] || options['market-cap-group'];
@@ -2295,9 +2325,10 @@ export function buildCommands(deps = {}) {
           const traderLabelFilter = parseCsvOption(options['trader-label-filter'], 'trader-label-filter');
           return apiInstance.perpScreener({ filters, orderBy, pagination, days, date, traderType, sectorsFilter, smLabelFilter, traderLabelFilter });
         },
-        'leaderboard': () => {
+        'leaderboard': async () => {
           const withLabels = resolveBooleanOption(options, flags, 'premium-labels');
-          return apiInstance.perpLeaderboard({ filters, orderBy, pagination, days, date, withLabels });
+          const result = await apiInstance.perpLeaderboard({ filters, orderBy, pagination, days, date, withLabels });
+          return withPremiumLabelsHint(result, 'trader_address_label', withLabels, errorOutput);
         },
         'help': () => ({
           commands: ['screener', 'leaderboard'],
