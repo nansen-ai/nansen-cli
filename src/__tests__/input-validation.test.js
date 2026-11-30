@@ -845,6 +845,21 @@ describe('composite profiler commands validate --chain', () => {
     }
   });
 
+  // The schema's endpoint lists must name exactly what each handler calls, or
+  // the chain check would test the wrong endpoints.
+  it.each([
+    ['trace', commands.trace, leaf => leaf.endpoints],
+    ['compare', commands.compare, leaf => leaf.endpoints],
+    ['batch --include labels', [...commands.batch, '--include', 'labels'], leaf => [leaf.options.include.endpoints.labels]],
+    ['batch --include balance', [...commands.batch, '--include', 'balance'], leaf => [leaf.options.include.endpoints.balance]],
+    ['batch --include pnl', [...commands.batch, '--include', 'pnl'], leaf => [leaf.options.include.endpoints.pnl]],
+  ])('%s calls the endpoints its schema lists', async (_label, argv, listed) => {
+    const { calls, exitCode, output } = await runCaptured(argv);
+    expect(exitCode, JSON.stringify(output)).toBeNull();
+    const leaf = SCHEMA.commands.research.subcommands.profiler.subcommands[argv[2]];
+    expect([...new Set(calls.map(call => call.endpoint))].sort()).toEqual([...listed(leaf)].sort());
+  });
+
   it('computes each list from the endpoints the command calls', () => {
     const allowed = (path, args = {}) => {
       const [command, ...subArgs] = path.split(' ');
