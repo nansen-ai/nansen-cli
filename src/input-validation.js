@@ -264,9 +264,18 @@ export function supportedChains(leaf, option, endpoints) {
 // suggest 'ton'.
 const CHAIN_SUGGESTION_CUTOFF = 0.75;
 
+// Chains the API retired (2026-11-25) that no endpoint serves any more. They
+// are not in schema.json `chains` (nothing accepts them), but they are real
+// chains, not typos: 'ton' must not suggest 'tron'. mantra and citrea retired
+// too, but some endpoints still serve them, so they are not listed.
+export const RETIRED_CHAINS = [
+  'algorand', 'aptos', 'bitlayer', 'chiliz', 'gravity', 'katana',
+  'plasma', 'sonic', 'stacks', 'stellar', 'ton', 'viction',
+];
+
 function chainSuggestion(chain, allowed, knownChains) {
   // A real chain this command does not support is not a typo.
-  if (knownChains.has(chain)) return null;
+  if (knownChains.has(chain) || RETIRED_CHAINS.includes(chain)) return null;
   return closestMatch(chain, allowed, CHAIN_SUGGESTION_CUTOFF);
 }
 
@@ -288,7 +297,9 @@ function chainErrors(path, leaf, option, value, endpoints, knownChains) {
     const chain = canonicalChain(raw);
     if (allowed.includes(chain)) continue;
     const suggestion = chainSuggestion(chain, allowed, knownChains);
-    const hint = suggestion ? ` Did you mean '${suggestion}'?` : '';
+    const hint = RETIRED_CHAINS.includes(chain)
+      ? ' Nansen retired this chain.'
+      : suggestion ? ` Did you mean '${suggestion}'?` : '';
     errors.push(fieldError(
       `--${option}`,
       'invalid_field_value',
