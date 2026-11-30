@@ -706,7 +706,7 @@ describe('perp direct-to-HL flow (Chunk 3/4/5)', () => {
     expect(submitExchange).not.toHaveBeenCalled();
   });
 
-  it('aborts with META_UNAVAILABLE when the asset is not listed', async () => {
+  it('aborts with META_UNAVAILABLE when the asset list is empty', async () => {
     const api = mockApi({ assets: [], screen: clean });
     const err = await cmds.order([], api, {}, baseOrder).catch(e => e);
     expect(err.code).toBe('META_UNAVAILABLE');

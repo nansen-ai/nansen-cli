@@ -86,26 +86,41 @@ async function perpRead(apiInstance, endpoint, params) {
 // Fail OPEN to null: a meta outage must not preempt a clearer earlier error
 // (missing wallet, wrong password) — callers that need it to build an action
 // re-check for null and abort at that point (see requireAsset).
+//
+// The one exception is a symbol that is not listed: when the read worked and
+// returned a non-empty asset list without it, that is the user's input, not an
+// outage, so refuse it here, before any wallet lookup or password (like the
+// HIP-3 check in resolveCoin). An empty or missing list stays an outage.
 async function fetchAssetMeta(apiInstance, coin) {
   // Before the try: a network mismatch is a configuration error the caller
   // must see, not an availability problem to fail open on.
   assertPerpNetworkSupported();
+  let assets;
+  let asset;
   try {
     const meta = await perpRead(apiInstance, 'meta', {});
-    const asset = (meta.assets || []).find(a => String(a.name).toUpperCase() === coin);
-    if (asset && Number.isInteger(asset.asset_id) && Number.isInteger(asset.sz_decimals)) {
-      return { assetId: asset.asset_id, szDecimals: asset.sz_decimals, maxLeverage: asset.max_leverage };
-    }
+    assets = Array.isArray(meta?.assets) ? meta.assets : [];
+    asset = assets.find(a => a?.name != null && String(a.name).toUpperCase() === coin);
   } catch {
     // meta lookup failed — treat as unavailable; caller decides whether to abort.
+    return null;
+  }
+  if (!asset) {
+    if (assets.length === 0) return null;
+    throw invalid(`Unknown perp symbol ${coin}. List the tradable symbols with: nansen perp meta --all`);
+  }
+  if (Number.isInteger(asset.asset_id) && Number.isInteger(asset.sz_decimals)) {
+    return { assetId: asset.asset_id, szDecimals: asset.sz_decimals, maxLeverage: asset.max_leverage };
   }
   return null;
 }
 
 // An action builder needs the asset metadata; without it we cannot construct a
-// correct wire, so abort (fail closed) rather than guessing. The message
-// deliberately omits any upstream error text so it can't be confused with the
-// advisory pre-checks that fall open on the same outage.
+// correct wire, so abort (fail closed) rather than guessing. An unknown symbol
+// never reaches here (fetchAssetMeta refuses it), so null means the metadata
+// could not be loaded or was malformed. The message deliberately omits any
+// upstream error text so it can't be confused with the advisory pre-checks
+// that fall open on the same outage.
 function requireAsset(assetMeta, coin) {
   if (!assetMeta) {
     throw new CommandError(
@@ -1126,9 +1141,10 @@ OPTIONS:
       // which holds the live state: the proxy's positions can lag a fill that
       // just happened, and a stale "none" must never block a risk-reducing close.
       if (openPosition === null && guard.dryRun) {
-        // An unknown coin or a metadata outage is the more useful answer, and a
-        // dry run screens the wallet as guardPerpAction would (a blocked wallet
-        // must fail the preview the same way whether or not it has a position).
+        // A metadata outage is the more useful answer (an unknown coin was
+        // already refused by fetchAssetMeta), and a dry run screens the wallet
+        // as guardPerpAction would (a blocked wallet must fail the preview the
+        // same way whether or not it has a position).
         requireAsset(assetMeta, coin);
         await screenOrThrow(apiInstance, [wallet.address]);
         throw new CommandError(
@@ -1219,8 +1235,9 @@ OPTIONS:
 
       // Pre-validate against the asset's max leverage so an over-max value fails
       // fast with a clear message instead of an opaque HL rejection. Falls open
-      // if meta is unavailable or the coin isn't listed (HL still checks); the
-      // build below re-requires meta since it needs the asset id.
+      // if meta is unavailable (HL still checks; an unlisted coin was already
+      // refused by fetchAssetMeta); the build below re-requires meta since it
+      // needs the asset id.
       const assetMeta = await fetchAssetMeta(apiInstance, coin);
       if (assetMeta && Number.isFinite(assetMeta.maxLeverage) && leverage > assetMeta.maxLeverage) {
         throw invalid(`Leverage ${leverage}x exceeds the ${assetMeta.maxLeverage}x maximum for ${coin}.`);

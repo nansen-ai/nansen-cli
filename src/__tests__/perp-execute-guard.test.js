@@ -260,10 +260,11 @@ describe('perp --dry-run', () => {
     expect(text()).toMatch(/Open position:\s+long 0\.5/);
   });
 
-  it('close: a dry run for an unknown coin reports the asset error, not "no position"', async () => {
+  it('close: a dry run for an unknown coin reports the unknown symbol, not "no position"', async () => {
     const { cmds } = capture();
     const err = await cmds.close([], mockApi({ positions: [] }), { 'dry-run': true }, { ...CLOSE, coin: 'ZZZZ' }).catch(e => e);
-    expect(err.code).toBe('META_UNAVAILABLE');
+    expect(err.code).toBe('INVALID_INPUT');
+    expect(err.message).toMatch(/^Unknown perp symbol ZZZZ\./);
     expectNothingSigned();
   });
 
@@ -812,5 +813,83 @@ describe('perp transfer and approve-builder-fee', () => {
     expect(err.code).toBe('CONFIRMATION_DECLINED');
     expect(stderr.join('\n')).toContain('Perp builder-fee approval plan');
     expectNothingSigned();
+  });
+});
+
+// "The asset list loaded and the symbol is not in it" used to share
+// META_UNAVAILABLE (retryable, "could not load") with a real outage, so a typo
+// or a spot name told the user to retry an outage that never happened.
+describe('perp unknown symbol vs metadata outage', () => {
+  const COMMANDS = [
+    ['order', ORDER],
+    ['cancel', CANCEL],
+    ['close', CLOSE],
+    ['leverage', LEVERAGE],
+  ];
+
+  // Answers only the meta read; any other request (positions, builder fee,
+  // screening) fails the test by throwing an unexpected endpoint.
+  function metaOnlyApi(meta) {
+    return {
+      request: vi.fn(async (endpoint) => {
+        if (endpoint.startsWith('/api/v1/perp/meta')) {
+          if (meta instanceof Error) throw meta;
+          return meta;
+        }
+        throw new Error(`unexpected endpoint ${endpoint}`);
+      }),
+    };
+  }
+
+  describe.each(COMMANDS)('%s', (name, base) => {
+    beforeEach(() => showWallet.mockClear());
+
+    it.each(['FOOBARX', 'PURR/USDC', '@107'])('rejects %s as an unknown symbol before the wallet lookup', async (symbol) => {
+      const api = metaOnlyApi({ assets: [ETH] });
+      const err = await capture().cmds[name]([], api, { 'dry-run': true }, { ...base, coin: symbol }).catch(e => e);
+      expect(err.code).toBe('INVALID_INPUT');
+      expect(err.message).toBe(`Unknown perp symbol ${symbol}. List the tradable symbols with: nansen perp meta --all`);
+      expect(api.request).toHaveBeenCalledTimes(1);
+      expect(api.request.mock.calls[0][0]).toBe('/api/v1/perp/meta');
+      expect(showWallet).not.toHaveBeenCalled();
+      expect(exportWallet).not.toHaveBeenCalled();
+      expectNothingSigned();
+    });
+
+    it.each([
+      ['the meta request fails', new Error('503 upstream')],
+      ['the asset list is empty', { assets: [] }],
+      ['the asset list is missing', {}],
+      ['the matched asset has a malformed id', { assets: [{ ...ETH, asset_id: '1' }] }],
+    ])('still reports META_UNAVAILABLE when %s', async (_label, meta) => {
+      // Past the meta read the command needs the full mock (positions,
+      // screening); the outage must still stop it before anything is signed.
+      const full = mockApi({ positions: LONG_ETH });
+      const api = {
+        request: vi.fn(async (endpoint, ...rest) => {
+          if (endpoint.startsWith('/api/v1/perp/meta')) {
+            if (meta instanceof Error) throw meta;
+            return meta;
+          }
+          return full.request(endpoint, ...rest);
+        }),
+      };
+      const err = await capture().cmds[name]([], api, { 'dry-run': true }, base).catch(e => e);
+      expect(err.code).toBe('META_UNAVAILABLE');
+      expectNothingSigned();
+    });
+  });
+
+  it('a lower-case known symbol still resolves', async () => {
+    const { cmds, text } = capture();
+    await cmds.order([], mockApi(), { 'dry-run': true }, { ...ORDER, coin: 'eth' });
+    expect(text()).toContain('Perp order plan — ETH');
+    expectNothingSigned();
+  });
+
+  it('ignores null and nameless entries in the asset list', async () => {
+    const api = metaOnlyApi({ assets: [null, { asset_id: 9 }, ETH] });
+    const err = await capture().cmds.order([], api, { 'dry-run': true }, { ...ORDER, coin: 'FOOBARX' }).catch(e => e);
+    expect(err.code).toBe('INVALID_INPUT');
   });
 });
