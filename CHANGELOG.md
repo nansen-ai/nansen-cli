@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1
+
+### Patch Changes
+
+- [#897](https://github.com/nansen-ai/nansen-cli/pull/897) [`ee4dbd2`](https://github.com/nansen-ai/nansen-cli/commit/ee4dbd2cfbcf863c19dd6df50480e4552cd8992f) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - `nansen mcp verify` checks the key with `token_discovery_screener`, since `nansen_score_top_tokens` is being removed from the MCP server. It now reports when its check tool is missing instead of making the call.
+
 ## 2.8.0
 
 ### Minor Changes
