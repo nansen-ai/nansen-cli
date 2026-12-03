@@ -109,9 +109,18 @@ describe('CLI Smoke Tests', () => {
     'warns on stderr that "%s" retires on January 12, 2027 (API-1609)',
     (command) => {
       const { stderr } = runCLI(command, { env: { NANSEN_API_KEY: 'invalid-key' } });
-      expect(stderr).toContain('"nansen trade" and "nansen bridge" are deprecated and will be removed on January 12, 2027');
+      expect(stderr).toContain('and "nansen bridge" are deprecated and will be removed on January 12, 2027');
     },
   );
+
+  it.each([
+    'trade --help', 'trade quote --help', 'trade limit-order --help', 'trade limit-order cancel --help',
+    'bridge --help', 'bridge quote --help', 'help bridge status', 'quote --help', 'execute --help',
+  ])('"%s" shows the January 12, 2027 retirement date (API-1609)', (command) => {
+    const { stdout, exitCode } = runCLI(command);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('will be removed on January 12, 2027');
+  });
 
   it('does not print the trading retirement notice for other commands (API-1609)', () => {
     // A failing command, so runCLI captures stderr.

@@ -16,7 +16,7 @@ metadata:
 allowed-tools: Bash(nansen:*)
 ---
 
-> **Deprecated:** `nansen trade` (swaps, cross-chain swaps and limit orders) and `nansen bridge` will be removed on January 12, 2027. `nansen perp` is not affected. Tell the user before starting a swap or bridge, and do not set up recurring jobs that depend on them. See the [retirement notice](https://docs.nansen.ai/api/changelog/03-12-2026-trading-and-bridge-deprecation).
+> **Deprecated:** `nansen trade` (swaps, cross-chain swaps and limit orders) and `nansen bridge` will be removed on January 12, 2027. `nansen perp` is not affected. Tell the user before starting a swap, bridge or limit order, and do not set up recurring jobs that depend on them. See the [retirement notice](https://docs.nansen.ai/api/changelog/03-12-2026-trading-and-bridge-deprecation).
 
 ## Authentication
 
@@ -120,6 +120,8 @@ nansen trade bridge-status --tx-hash <hash> --from-chain base --to-chain solana
 ```
 
 ## Limit Orders
+
+Limit orders are removed on January 12, 2027. Tell the user before creating an order, and remind them to cancel open orders with `nansen trade limit-order cancel` before that date.
 
 Create and manage Solana limit orders:
 

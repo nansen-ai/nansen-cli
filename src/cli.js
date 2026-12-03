@@ -1354,7 +1354,21 @@ config as usual.`;
 
 // API-1609: swaps, cross-chain swaps, limit orders and the Hyperliquid bridge
 // retire on 2027-01-12. `nansen perp` is not affected.
-export const TRADING_RETIREMENT_NOTICE = 'Note: "nansen trade" and "nansen bridge" are deprecated and will be removed on January 12, 2027. See https://docs.nansen.ai/api/changelog/03-12-2026-trading-and-bridge-deprecation';
+export const TRADING_RETIREMENT_NOTICE = 'Note: "nansen trade" (including the "nansen quote" and "nansen execute" aliases) and "nansen bridge" are deprecated and will be removed on January 12, 2027. See https://docs.nansen.ai/api/changelog/03-12-2026-trading-and-bridge-deprecation';
+
+// Deprecation notes are advisory. A caller that closed stderr must not turn a
+// successful command into an EPIPE crash, so ignore stderr write errors.
+const ignoreStderrError = () => {};
+function writeAdvisory(text) {
+  if (!process.stderr.listeners('error').includes(ignoreStderrError)) {
+    process.stderr.on('error', ignoreStderrError);
+  }
+  try {
+    process.stderr.write(text);
+  } catch {
+    // stderr already closed
+  }
+}
 
 // Overview for the trade group. Individual subcommand help comes from the schema.
 export const TRADE_USAGE = `nansen trade — DEX trading commands
@@ -2934,9 +2948,13 @@ export async function runCLI(rawArgs, deps = {}) {
   };
 
   // Deprecation note for help output
+  const isRetiringCommand = (cmd) => cmd === 'trade' || cmd === 'bridge' || DEPRECATED_TO_TRADE.has(cmd);
   const deprecationNote = (cmd) => {
+    if (isRetiringCommand(cmd)) {
+      const alias = DEPRECATED_TO_TRADE.has(cmd) ? `Note: "nansen ${cmd}" is deprecated. Use "nansen trade ${cmd}" instead.\n` : '';
+      return `${alias}${TRADING_RETIREMENT_NOTICE}\n\n`;
+    }
     if (DEPRECATED_TO_RESEARCH.has(cmd)) return `Note: "nansen ${cmd}" is deprecated. Use "nansen research ${cmd}" instead.\n\n`;
-    if (DEPRECATED_TO_TRADE.has(cmd)) return `Note: "nansen ${cmd}" is deprecated. Use "nansen trade ${cmd}" instead.\n\n`;
     return '';
   };
 
@@ -3045,7 +3063,8 @@ export async function runCLI(rawArgs, deps = {}) {
       const path = command === 'trade' ? positional.slice(1) : [command];
       const parent = ['trade', ...path.slice(0, -1)].join(' ');
       const help = path.length ? generateSubcommandHelp(parent, path.at(-1)) : null;
-      output(deprecationNote(command) + (help || TRADE_USAGE));
+      // TRADE_USAGE already carries the retirement notice.
+      output(help ? deprecationNote(command) + help : TRADE_USAGE);
       notify();
       return { type: 'command-help', command };
     }
@@ -3147,13 +3166,13 @@ export async function runCLI(rawArgs, deps = {}) {
 
     // Deprecated top-level aliases otherwise run silently (the notice was only
     // shown in --help). Warn on stderr so it doesn't pollute parsed stdout.
-    if (command === 'trade' || command === 'bridge' || DEPRECATED_TO_TRADE.has(command)) {
-      process.stderr.write(`${TRADING_RETIREMENT_NOTICE}\n`);
+    if (isRetiringCommand(command)) {
+      writeAdvisory(`${TRADING_RETIREMENT_NOTICE}\n`);
     }
     if (DEPRECATED_TO_TRADE.has(command)) {
-      process.stderr.write(`Note: "nansen ${command}" is deprecated. Use "nansen trade ${command}" instead.\n`);
+      writeAdvisory(`Note: "nansen ${command}" is deprecated. Use "nansen trade ${command}" instead.\n`);
     } else if (DEPRECATED_TO_RESEARCH.has(command)) {
-      process.stderr.write(`Note: "nansen ${command}" is deprecated. Use "nansen research ${command}" instead.\n`);
+      writeAdvisory(`Note: "nansen ${command}" is deprecated. Use "nansen research ${command}" instead.\n`);
     }
 
     let result = await commands[command](subArgs, api, flags, options);
