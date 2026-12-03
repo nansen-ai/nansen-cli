@@ -4,7 +4,11 @@ import { check, formatChecks, maskKey, resolveAuthConfig } from './doctor.js';
 import { MCP_CLIENT_CONFIG } from './mcp-client-config.js';
 
 export const DEFAULT_MCP_URL = MCP_CLIENT_CONFIG.endpoint;
-export const CANARY_TOOL = 'nansen_score_top_tokens';
+// A paid public tool that costs 1 credit with `{ request: {} }`: its defaults
+// query the spot chains only (one token-screener call; adding hyperliquid would
+// add a second, perps call). Free tools and tools/list alone do not prove that
+// a key works.
+export const CANARY_TOOL = 'token_discovery_screener';
 
 class McpRequestError extends Error {
   constructor(message, { status = null, rpcMessage = null } = {}) {
@@ -302,6 +306,7 @@ export async function runMcpVerifyChecks({
   }
 
   let serverReady = false;
+  let canaryListed = false;
   try {
     const message = await mcpRequest(url, 'tools/list', {}, { fetchFn, timeoutMs });
     if (isRpcError(message) || !Array.isArray(message?.result?.tools)) {
@@ -314,6 +319,7 @@ export async function runMcpVerifyChecks({
       ));
     } else {
       serverReady = true;
+      canaryListed = message.result.tools.some(tool => tool?.name === CANARY_TOOL);
       checks.push(check(
         'mcp-server',
         'ok',
@@ -337,6 +343,15 @@ export async function runMcpVerifyChecks({
     checks.push(skippedAuth('the API key was withheld from this custom URL (see above)'));
   } else if (!serverReady) {
     checks.push(skippedAuth('tools/list did not establish server reachability'));
+  } else if (!canaryListed) {
+    // A server that dropped the canary would answer "unknown tool", which reads
+    // like a key problem. Say what is wrong and make no paid call.
+    checks.push(check(
+      'mcp-auth',
+      'error',
+      `The MCP server no longer lists \`${CANARY_TOOL}\`, the tool this nansen-cli version uses to check your key; the key is not verified`,
+      'Update nansen-cli (npm install -g nansen-cli@latest, or npx -y nansen-cli@latest mcp verify) and run the check again.',
+    ));
   } else {
     try {
       const message = await mcpRequest(
