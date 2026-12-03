@@ -4,10 +4,11 @@ import { check, formatChecks, maskKey, resolveAuthConfig } from './doctor.js';
 import { MCP_CLIENT_CONFIG } from './mcp-client-config.js';
 
 export const DEFAULT_MCP_URL = MCP_CLIENT_CONFIG.endpoint;
-// The cheapest paid public tool (1 credit) whose request fields all have
-// defaults, so `{ request: {} }` is a valid call. Free tools and tools/list
-// alone do not prove that a key works.
-export const CANARY_TOOL = 'growth_chain_rank';
+// A paid public tool that costs 1 credit with `{ request: {} }`: its defaults
+// query the spot chains only (one token-screener call; adding hyperliquid would
+// add a second, perps call). Free tools and tools/list alone do not prove that
+// a key works.
+export const CANARY_TOOL = 'token_discovery_screener';
 
 class McpRequestError extends Error {
   constructor(message, { status = null, rpcMessage = null } = {}) {

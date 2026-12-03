@@ -137,7 +137,7 @@ For the hosted Nansen MCP server, verify server reachability and the supplied AP
 npx -y nansen-cli mcp verify  # uses the saved key or NANSEN_API_KEY
 ```
 
-The check calls `tools/list` for reachability, then calls the paid `growth_chain_rank` canary tool. If the server no longer lists that tool, the check says to update nansen-cli and makes no paid call. A successful canary costs about 1 credit; tool listings and free tools alone do not prove that a key works. The CLI cannot inspect the key inside your MCP client, so make sure this same key is in the client's `NANSEN-API-KEY` header. For the final client-config check, ask your client: “Use the `growth_chain_rank` tool.”
+The check calls `tools/list` for reachability, then calls the paid `token_discovery_screener` canary tool. If the server no longer lists that tool, the check says to update nansen-cli and makes no paid call. A successful canary costs about 1 credit; tool listings and free tools alone do not prove that a key works. The CLI cannot inspect the key inside your MCP client, so make sure this same key is in the client's `NANSEN-API-KEY` header. For the final client-config check, ask your client: “Use the `token_discovery_screener` tool.”
 
 ## Commands
 

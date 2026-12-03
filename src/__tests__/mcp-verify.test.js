@@ -30,7 +30,7 @@ function sse(message) {
 }
 
 function listResponse(contentType = 'application/json') {
-  const message = { tools: [{ name: 'growth_chain_rank' }] };
+  const message = { tools: [{ name: 'token_discovery_screener' }] };
   return contentType === 'text/event-stream' ? sse({ jsonrpc: '2.0', id: 1, result: message }) : rpcResult(message);
 }
 
@@ -103,7 +103,7 @@ describe('mcp verify', () => {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name: 'growth_chain_rank', arguments: { request: {} } },
+      params: { name: 'token_discovery_screener', arguments: { request: {} } },
     });
     expect(authCall[1].headers['NANSEN-API-KEY']).toBe(API_KEY);
   });
@@ -183,7 +183,7 @@ describe('mcp verify', () => {
   it('does not verify the key on a malformed tools/call result', async () => {
     const fetchFn = vi.fn()
       .mockResolvedValueOnce(listResponse())
-      .mockResolvedValueOnce(rpcResult({ tools: [{ name: 'growth_chain_rank' }] }));
+      .mockResolvedValueOnce(rpcResult({ tools: [{ name: 'token_discovery_screener' }] }));
 
     const check = findCheck(await runChecks(fetchFn), 'mcp-auth');
 
@@ -201,7 +201,7 @@ describe('mcp verify', () => {
     expect(findCheck(checks, 'mcp-server').status).toBe('ok');
     expect(findCheck(checks, 'mcp-auth')).toMatchObject({ status: 'error' });
     expect(findCheck(checks, 'mcp-auth').message).toBe(
-      'The MCP server no longer lists `growth_chain_rank`, the tool this nansen-cli version uses to check your key; the key is not verified',
+      'The MCP server no longer lists `token_discovery_screener`, the tool this nansen-cli version uses to check your key; the key is not verified',
     );
     expect(findCheck(checks, 'mcp-auth').fix).toMatch(/^Update nansen-cli/);
     expect(fetchFn).toHaveBeenCalledTimes(1);
@@ -212,7 +212,7 @@ describe('mcp verify', () => {
 
     const checks = await runChecks(fetchFn);
 
-    expect(findCheck(checks, 'mcp-auth').message).toContain('no longer lists `growth_chain_rank`');
+    expect(findCheck(checks, 'mcp-auth').message).toContain('no longer lists `token_discovery_screener`');
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
@@ -329,7 +329,7 @@ describe('mcp verify', () => {
 
   it('parses an SSE message whose JSON-RPC id is a string', async () => {
     const fetchFn = vi.fn()
-      .mockResolvedValueOnce(sse({ jsonrpc: '2.0', id: '1', result: { tools: [{ name: 'growth_chain_rank' }] } }))
+      .mockResolvedValueOnce(sse({ jsonrpc: '2.0', id: '1', result: { tools: [{ name: 'token_discovery_screener' }] } }))
       .mockResolvedValueOnce(authSuccessResponse());
 
     const checks = await runChecks(fetchFn);
