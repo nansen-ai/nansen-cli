@@ -2491,6 +2491,8 @@ export function buildCommands(deps = {}) {
       if (!loSub || loSub === 'help') {
         log(`nansen trade limit-order — Limit order commands (Solana only)
 
+${TRADING_RETIREMENT_NOTICE}
+
 SUBCOMMANDS:
   create    Place a new limit order
   list      List your limit orders

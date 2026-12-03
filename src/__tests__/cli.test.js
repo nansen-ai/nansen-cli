@@ -116,6 +116,7 @@ describe('CLI Smoke Tests', () => {
   it.each([
     'trade --help', 'trade quote --help', 'trade limit-order --help', 'trade limit-order cancel --help',
     'bridge --help', 'bridge quote --help', 'help bridge status', 'quote --help', 'execute --help',
+    'trade limit-order help', 'bridge help',
   ])('"%s" shows the January 12, 2027 retirement date (API-1609)', (command) => {
     const { stdout, exitCode } = runCLI(command);
     expect(exitCode).toBe(0);
