@@ -30,7 +30,7 @@ function sse(message) {
 }
 
 function listResponse(contentType = 'application/json') {
-  const message = { tools: [{ name: 'nansen_score_top_tokens' }] };
+  const message = { tools: [{ name: 'growth_chain_rank' }] };
   return contentType === 'text/event-stream' ? sse({ jsonrpc: '2.0', id: 1, result: message }) : rpcResult(message);
 }
 
@@ -99,9 +99,11 @@ describe('mcp verify', () => {
     // redirects so the key can't be relayed to a redirect target.
     expect(listCall[1].redirect).toBe('error');
     expect(authCall[1].redirect).toBe('error');
-    expect(JSON.parse(authCall[1].body)).toMatchObject({
+    expect(JSON.parse(authCall[1].body)).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
       method: 'tools/call',
-      params: { name: 'nansen_score_top_tokens', arguments: { request: {} } },
+      params: { name: 'growth_chain_rank', arguments: { request: {} } },
     });
     expect(authCall[1].headers['NANSEN-API-KEY']).toBe(API_KEY);
   });
@@ -181,12 +183,37 @@ describe('mcp verify', () => {
   it('does not verify the key on a malformed tools/call result', async () => {
     const fetchFn = vi.fn()
       .mockResolvedValueOnce(listResponse())
-      .mockResolvedValueOnce(rpcResult({ tools: [{ name: 'nansen_score_top_tokens' }] }));
+      .mockResolvedValueOnce(rpcResult({ tools: [{ name: 'growth_chain_rank' }] }));
 
     const check = findCheck(await runChecks(fetchFn), 'mcp-auth');
 
     expect(check.status).toBe('error');
     expect(check.message).toContain('malformed');
+  });
+
+  it('reports a missing canary tool as "update nansen-cli" and makes no paid call', async () => {
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(rpcResult({ tools: [{ name: 'token_info' }, { name: 'nansen_score_top_tokens' }] }))
+      .mockResolvedValueOnce(authSuccessResponse());
+
+    const checks = await runChecks(fetchFn);
+
+    expect(findCheck(checks, 'mcp-server').status).toBe('ok');
+    expect(findCheck(checks, 'mcp-auth')).toMatchObject({ status: 'error' });
+    expect(findCheck(checks, 'mcp-auth').message).toBe(
+      'The MCP server no longer lists `growth_chain_rank`, the tool this nansen-cli version uses to check your key; the key is not verified',
+    );
+    expect(findCheck(checks, 'mcp-auth').fix).toMatch(/^Update nansen-cli/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a tools/list with no tools as a missing canary', async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(rpcResult({ tools: [] }));
+
+    const checks = await runChecks(fetchFn);
+
+    expect(findCheck(checks, 'mcp-auth').message).toContain('no longer lists `growth_chain_rank`');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it('turns a network failure into a server check', async () => {
@@ -302,7 +329,7 @@ describe('mcp verify', () => {
 
   it('parses an SSE message whose JSON-RPC id is a string', async () => {
     const fetchFn = vi.fn()
-      .mockResolvedValueOnce(sse({ jsonrpc: '2.0', id: '1', result: { tools: [] } }))
+      .mockResolvedValueOnce(sse({ jsonrpc: '2.0', id: '1', result: { tools: [{ name: 'growth_chain_rank' }] } }))
       .mockResolvedValueOnce(authSuccessResponse());
 
     const checks = await runChecks(fetchFn);
