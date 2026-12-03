@@ -260,6 +260,8 @@ claude mcp add --transport http nansen https://mcp.nansen.ai/ra/mcp --header "NA
 
 ## Trading
 
+> **Deprecated:** `nansen trade` (swaps, cross-chain swaps and limit orders) and `nansen bridge` will be removed on January 12, 2027. `nansen perp` is not affected. See the [retirement notice](https://docs.nansen.ai/api/changelog/03-12-2026-trading-and-bridge-deprecation).
+
 DEX swaps on `solana` and `base`. Two-step: quote then execute.
 
 ```bash
