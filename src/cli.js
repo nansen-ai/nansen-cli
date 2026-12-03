@@ -3084,6 +3084,12 @@ export async function runCLI(rawArgs, deps = {}) {
     }
   }
 
+  // Warn before option validation, so a mistyped trade or bridge command still
+  // learns about the retirement.
+  if (isRetiringCommand(command)) {
+    writeAdvisory(`${TRADING_RETIREMENT_NOTICE}\n`);
+  }
+
   // ── Telemetry setup ──
   const startTime = Date.now();
   const fullCommand = subcommand ? `${command} ${subcommand}` : command;
@@ -3166,9 +3172,6 @@ export async function runCLI(rawArgs, deps = {}) {
 
     // Deprecated top-level aliases otherwise run silently (the notice was only
     // shown in --help). Warn on stderr so it doesn't pollute parsed stdout.
-    if (isRetiringCommand(command)) {
-      writeAdvisory(`${TRADING_RETIREMENT_NOTICE}\n`);
-    }
     if (DEPRECATED_TO_TRADE.has(command)) {
       writeAdvisory(`Note: "nansen ${command}" is deprecated. Use "nansen trade ${command}" instead.\n`);
     } else if (DEPRECATED_TO_RESEARCH.has(command)) {

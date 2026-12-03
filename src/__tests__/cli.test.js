@@ -105,7 +105,7 @@ describe('CLI Smoke Tests', () => {
     expect(combined).toContain('trade quote');
   });
 
-  it.each(['trade quote', 'quote', 'bridge status', 'trade limit-order list'])(
+  it.each(['trade quote', 'quote', 'bridge status', 'trade limit-order list', 'trade quote --max-pages 0 --paginate'])(
     'warns on stderr that "%s" retires on January 12, 2027 (API-1609)',
     (command) => {
       const { stderr } = runCLI(command, { env: { NANSEN_API_KEY: 'invalid-key' } });
