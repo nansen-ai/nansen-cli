@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.9.0
+
+### Minor Changes
+
+- [#900](https://github.com/nansen-ai/nansen-cli/pull/900) [`487bb2a`](https://github.com/nansen-ai/nansen-cli/commit/487bb2af0e241e6aad3ea8333657f101d3792312) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - **Removed `nansen research prediction-market` (alias `pm`) and the four Polymarket skills.** The Nansen API removed every `/api/v1/prediction-market/*` endpoint, so these commands no longer return results on any CLI version. All 12 subcommands are gone, as are the deprecated top-level `nansen prediction-market` and `nansen pm`. They now fail with the usual unknown-command error, without making a request. The skills `nansen-prediction-markets`, `nansen-polymarket-deep-dive`, `nansen-polymarket-insider-scan` and `nansen-polymarket-trader-profile` are deleted.
+
+  This removes a published command and its `schema.json` entries. It ships as a minor because it is released only after the endpoints are gone, as with the `web fetch` removal (#825) and the points leaderboard removal (#542).
+
+- [#900](https://github.com/nansen-ai/nansen-cli/pull/900) [`443b9a1`](https://github.com/nansen-ai/nansen-cli/commit/443b9a19bab5d670b4d4817c85385e15df721347) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - **Removed `nansen research smart-money dcas` and the `nansen-dca-tracker` skill.** The Nansen API removed `POST /api/v1/smart-money/dcas`, the only endpoint the command called, so it no longer returns results on any CLI version. `nansen research smart-money dcas` now fails with the usual unknown-subcommand error listing the remaining smart-money subcommands. For Jupiter DCA orders on one token, use `nansen research token jup-dca --token <address>`.
+
+  This removes a published subcommand and its `schema.json` entry. It ships as a minor because it is released only after the endpoint is gone, as with the `web fetch` removal (#825) and the points leaderboard removal (#542).
+
+- [#900](https://github.com/nansen-ai/nansen-cli/pull/900) [`487bb2a`](https://github.com/nansen-ai/nansen-cli/commit/487bb2af0e241e6aad3ea8333657f101d3792312) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - **Removed `nansen research token top-tokens`.** The Nansen API removed `POST /api/v1/nansen-score/top-tokens`, the only endpoint the command called, so it no longer returns results on any CLI version. `nansen research token top-tokens` (and the deprecated `nansen token top-tokens`) now fails with the usual unknown-subcommand error listing the remaining token subcommands. `nansen research token indicators` still returns the Nansen indicators for one token, and the `nansen-token-screener` skill no longer mentions top tokens.
+
+  This removes a published subcommand and its `schema.json` entry. It ships as a minor because it is released only after the endpoint is gone, as with the `web fetch` removal (#825) and the points leaderboard removal (#542).
+
+### Patch Changes
+
+- [#900](https://github.com/nansen-ai/nansen-cli/pull/900) [`a86b48a`](https://github.com/nansen-ai/nansen-cli/commit/a86b48ae941b74870e6c6ce51a70ea94422a74ee) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - `--help` after a research category or subcommand that does not exist (a typo, or a removed command such as `nansen research token top-tokens --help` or `nansen sm dcas --help`), or after an unknown top-level command such as `nansen pm --help`, now fails with the same `UNKNOWN_COMMAND` error and exit status `1` as running it, instead of printing the parent help with exit status `0`. Help for every existing command is unchanged. Other command groups (for example `wallet`, `trade`) still show their overview for an unknown subcommand with `--help`.
+
 ## 2.8.1
 
 ### Patch Changes
