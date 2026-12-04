@@ -67,11 +67,6 @@ const MOCK_RESPONSES = {
       { token: 'BTC', side: 'long', size_usd: 10000 }
     ]
   },
-  smartMoneyDcas: {
-    dcas: [
-      { token_symbol: 'SOL', total_amount: 1000 }
-    ]
-  },
   addressBalance: {
     balances: [
       { token_symbol: 'ETH', balance: 100, balance_usd: 300000 }
@@ -729,42 +724,6 @@ describe('NansenAPI', () => {
 
         const body = expectFetchCalledWith('/api/v1/smart-money/holdings');
         expect(body.order_by).toEqual([{ field: 'balance_usd', direction: 'DESC' }]);
-      });
-    });
-
-    describe('smartMoneyDcas', () => {
-      it('should fetch DCA orders with correct endpoint', async () => {
-        setupMock(MOCK_RESPONSES.smartMoneyDcas);
-
-        const result = await api.smartMoneyDcas({});
-
-        expectFetchCalledWith('/api/v1/smart-money/dcas');
-
-        expect(result.dcas).toBeInstanceOf(Array);
-        expect(result.dcas[0]).toHaveProperty('token_symbol', 'SOL');
-        expect(result.dcas[0]).toHaveProperty('total_amount', 1000);
-      });
-
-      it('should pass filters parameter', async () => {
-        setupMock(MOCK_RESPONSES.smartMoneyDcas);
-
-        await api.smartMoneyDcas({
-          filters: { min_total_amount: 500 }
-        });
-
-        const body = expectFetchCalledWith('/api/v1/smart-money/dcas');
-        expect(body.filters.min_total_amount).toBe(500);
-      });
-
-      it('should pass orderBy parameter', async () => {
-        setupMock(MOCK_RESPONSES.smartMoneyDcas);
-
-        await api.smartMoneyDcas({
-          orderBy: [{ field: 'total_amount', direction: 'DESC' }]
-        });
-
-        const body = expectFetchCalledWith('/api/v1/smart-money/dcas');
-        expect(body.order_by).toEqual([{ field: 'total_amount', direction: 'DESC' }]);
       });
     });
 

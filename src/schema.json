@@ -803,31 +803,6 @@
                 }
               }
             },
-            "dcas": {
-              "endpoint": "/api/v1/smart-money/dcas",
-              "description": "DCA strategies on Jupiter",
-              "options": {
-                "filters": {
-                  "type": "string",
-                  "format": "json",
-                  "description": "Filters as a JSON object, sent as the request filters. EVM addresses (0x + 40 hex) are lowercased."
-                },
-                "sort": {
-                  "type": "string",
-                  "description": "Sort as field or field:asc|desc, sent as order_by"
-                },
-                "order-by": {
-                  "type": "string",
-                  "format": "json",
-                  "description": "Full order_by JSON array, e.g. [{\"field\":\"value_usd\",\"direction\":\"DESC\"}]; overrides --sort"
-                },
-                "labels": {
-                  "type": "string",
-                  "description": "Smart money labels to include, comma-separated or repeated; sent as filters.include_smart_money_labels",
-                  "repeatable": true
-                }
-              }
-            },
             "holdings": {
               "endpoint": "/api/v1/smart-money/holdings",
               "description": "Aggregated token balances",

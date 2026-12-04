@@ -1929,10 +1929,9 @@ export function buildCommands(deps = {}) {
         'dex-trades': () => apiInstance.smartMoneyDexTrades({ chains, filters, orderBy, pagination }),
         'perp-trades': () => apiInstance.smartMoneyPerpTrades({ filters, orderBy, pagination, onlyNewPositions: resolveBooleanOption(options, flags, 'only-new-positions') }),
         'holdings': () => apiInstance.smartMoneyHoldings({ chains, filters, orderBy, pagination }),
-        'dcas': () => apiInstance.smartMoneyDcas({ filters, orderBy, pagination }),
         'historical-holdings': () => apiInstance.smartMoneyHistoricalHoldings({ chains, filters, orderBy, pagination, days, date: window.date }),
         'help': () => ({
-          commands: ['netflow', 'dex-trades', 'perp-trades', 'holdings', 'dcas', 'historical-holdings'],
+          commands: ['netflow', 'dex-trades', 'perp-trades', 'holdings', 'historical-holdings'],
           description: 'Smart Money analytics endpoints',
           example: 'nansen research smart-money netflow --chain solana --labels "Smart Trader"'
         })

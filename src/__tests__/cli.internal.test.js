@@ -4125,7 +4125,6 @@ describe('SCHEMA', () => {
     expect(sm.subcommands['dex-trades']).toBeDefined();
     expect(sm.subcommands['holdings']).toBeDefined();
     expect(sm.subcommands['perp-trades']).toBeDefined();
-    expect(sm.subcommands['dcas']).toBeDefined();
     expect(sm.subcommands['historical-holdings']).toBeDefined();
   });
 
