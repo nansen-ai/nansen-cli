@@ -2080,6 +2080,47 @@ describe('nansen help <topic|command>', () => {
     expect(viaHelp.text).not.toBe('');
   });
 
+  // Removed commands (and typos) must not answer --help with a parent listing
+  // and exit 0: that reads as "this command exists".
+  it.each([
+    [['research', 'token', 'top-tokens', '--help'], 'Unknown token subcommand: top-tokens'],
+    [['token', 'top-tokens', '--help'], 'Unknown token subcommand: top-tokens'],
+    [['research', 'smart-money', 'dcas', '-h'], 'Unknown smart-money subcommand: dcas'],
+    [['sm', 'dcas', '--help'], 'Unknown smart-money subcommand: dcas'],
+    [['research', 'prediction-market', '--help'], 'Unknown research category: prediction-market'],
+    [['research', 'pm', 'ohlcv', '--help'], 'Unknown research category: pm'],
+    [['pm', '--help'], 'Unknown command: pm'],
+    [['prediction-market', 'market-screener', '--help'], 'Unknown command: prediction-market'],
+    [['help', 'research', 'token', 'top-tokens'], 'Unknown token subcommand: top-tokens'],
+    [['research', 'token', 'nonexistent', '--help'], 'Unknown token subcommand: nonexistent'],
+  ])('%j fails with UNKNOWN_COMMAND instead of printing help', async (args, message) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const { result, text, exit } = await render(args);
+      expect(result.type).toBe('error');
+      expect(result.data.code).toBe('UNKNOWN_COMMAND');
+      expect(result.data.error).toContain(message);
+      expect(text).not.toContain('Subcommands:');
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it.each([
+    [['research', 'token', '--help'], 'Subcommands: '],
+    [['research', 'token', 'screener', '--help'], 'token screener'],
+    [['token', '--help'], 'Subcommands: '],
+    [['research', 'search', '--help'], 'research search'],
+    [['research', 'perp', 'screener', '--help'], 'perp screener'],
+  ])('%j still prints help', async (args, expected) => {
+    const { result, text, exit } = await render(args);
+    expect(result.type).not.toBe('error');
+    expect(text).toContain(expected);
+    expect(exit).not.toHaveBeenCalled();
+  });
+
   it('rejects a name that is neither a topic nor a command', async () => {
     const { result, text, exit } = await render(['help', 'chain']);
     expect(result.type).toBe('error');

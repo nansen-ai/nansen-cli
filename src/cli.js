@@ -2843,7 +2843,24 @@ export async function runCLI(rawArgs, deps = {}) {
   // the same COMMAND_UNAVAILABLE error, rather than printing a generic listing.
   const unavailableCommand = UNAVAILABLE_COMMANDS.has(command)
     || (command === 'research' && UNAVAILABLE_COMMANDS.has(RESEARCH_CATEGORY_ALIASES[subcommand] || subcommand));
-  if (command === 'help' || ((flags.help || flags.h) && !unavailableCommand)) {
+  // `--help` on a name that does not exist (a typo, or a removed command such
+  // as `pm` or `research token top-tokens`) fails with the same UNKNOWN_COMMAND
+  // error as running it, instead of printing a parent listing with exit 0. An
+  // unknown top-level name skips the help branch and reaches the
+  // unknown-command error below; `nansen help <name>` keeps its own error.
+  const helpForUnknownCommand = (flags.help || flags.h) && !helpRequestedFor
+    && command !== 'help' && !commands[command];
+  if ((flags.help || flags.h) && !helpTopic && !unavailableCommand && commands[command]) {
+    try {
+      resolveResearchCommand(SCHEMA, command, subArgs);
+    } catch (error) {
+      const errorData = formatError(error);
+      output(formatOutput(errorData, { pretty, table, csv }).text);
+      exit(1);
+      return { type: 'error', data: errorData };
+    }
+  }
+  if (command === 'help' || ((flags.help || flags.h) && !unavailableCommand && !helpForUnknownCommand)) {
     // Help for an offline command still owes the zero-network contract: the
     // cost-map refresh fetches the OpenAPI spec and writes ~/.nansen/cost-map.json.
     // The top-level page and its topics (`help` is offline) show no costs, so
