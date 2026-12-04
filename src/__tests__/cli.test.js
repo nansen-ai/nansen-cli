@@ -105,6 +105,31 @@ describe('CLI Smoke Tests', () => {
     expect(combined).toContain('trade quote');
   });
 
+  it.each(['trade quote', 'quote', 'bridge status', 'trade limit-order list', 'trade quote --max-pages 0 --paginate'])(
+    'warns on stderr that "%s" retires on January 12, 2027 (API-1609)',
+    (command) => {
+      const { stderr } = runCLI(command, { env: { NANSEN_API_KEY: 'invalid-key' } });
+      expect(stderr).toContain('and "nansen bridge" are deprecated and will be removed on January 12, 2027');
+    },
+  );
+
+  it.each([
+    'trade --help', 'trade quote --help', 'trade limit-order --help', 'trade limit-order cancel --help',
+    'bridge --help', 'bridge quote --help', 'help bridge status', 'quote --help', 'execute --help',
+    'trade limit-order help', 'bridge help',
+  ])('"%s" shows the January 12, 2027 retirement date (API-1609)', (command) => {
+    const { stdout, exitCode } = runCLI(command);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('will be removed on January 12, 2027');
+  });
+
+  it('does not print the trading retirement notice for other commands (API-1609)', () => {
+    // A failing command, so runCLI captures stderr.
+    const { stderr, exitCode } = runCLI('wallet show api-1609-missing-wallet', { env: { NANSEN_API_KEY: 'invalid-key' } });
+    expect(exitCode).not.toBe(0);
+    expect(stderr).not.toContain('will be removed on January 12, 2027');
+  });
+
   it.each([
     'points leaderboard', 'research points leaderboard',
     // --help on a removed command gives the same answer, not a help page for it.

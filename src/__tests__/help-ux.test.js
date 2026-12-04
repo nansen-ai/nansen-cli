@@ -16,7 +16,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { resolveBooleanOption, parseArgs, generateSubcommandHelp, formatOptionHelp, buildCommands, runCLI } from '../cli.js';
+import { resolveBooleanOption, parseArgs, generateSubcommandHelp, formatOptionHelp, buildCommands, runCLI, TRADING_RETIREMENT_NOTICE } from '../cli.js';
 
 const SCHEMA = JSON.parse(fs.readFileSync(new URL('../schema.json', import.meta.url), 'utf8'));
 
@@ -469,7 +469,7 @@ describe('command-specific help', () => {
         output, exit: vi.fn(), commandOverrides: { trade: execute },
       });
       expect(result.type).toBe('command-help');
-      expect(output.mock.calls[0][0]).toMatch(new RegExp(`^trade ${sub} —`));
+      expect(output.mock.calls[0][0].startsWith(`${TRADING_RETIREMENT_NOTICE}\n\ntrade ${sub} —`)).toBe(true);
       expect(execute).not.toHaveBeenCalled();
     });
 
