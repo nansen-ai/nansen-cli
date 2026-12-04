@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.1
+
+### Patch Changes
+
+- [#899](https://github.com/nansen-ai/nansen-cli/pull/899) [`2717b78`](https://github.com/nansen-ai/nansen-cli/commit/2717b7834e25a7031cc837264c517e63cf75ecb0) Thanks [@hulk-linus](https://github.com/apps/hulk-linus)! - `nansen trade` (swaps, cross-chain swaps and limit orders) and `nansen bridge` are deprecated and will be removed on January 12, 2027. These commands now print a notice on stderr, and their help says the same. `nansen perp` is not affected.
+
 ## 2.9.0
 
 ### Minor Changes
