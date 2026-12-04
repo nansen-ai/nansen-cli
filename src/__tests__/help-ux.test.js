@@ -108,22 +108,22 @@ describe('resolveBooleanOption', () => {
   });
 
   it('preserves --flag=false through a real command handler', async () => {
-    const api = { pmMarketScreener: vi.fn(async () => ({ data: [] })) };
-    const { _: args, flags, options } = parseArgs(['market-screener', '--neg-risk=false']);
-    await buildCommands({})['prediction-market'](args, api, flags, options);
+    const api = { tokenPerpPnlLeaderboard: vi.fn(async () => ({ data: [] })) };
+    const { _: args, flags, options } = parseArgs(['perp-pnl-leaderboard', '--symbol', 'BTC', '--premium-labels=false']);
+    await buildCommands({})['token'](args, api, flags, options);
 
-    expect(api.pmMarketScreener).toHaveBeenCalledWith(
-      expect.objectContaining({ negRisk: false })
+    expect(api.tokenPerpPnlLeaderboard).toHaveBeenCalledWith(
+      expect.objectContaining({ withLabels: false })
     );
   });
 
   it('rejects a malformed boolean before the command calls the API', async () => {
-    const api = { pmMarketScreener: vi.fn(async () => ({ data: [] })) };
-    const { _: args, flags, options } = parseArgs(['market-screener', '--neg-risk=yes']);
+    const api = { tokenPerpPnlLeaderboard: vi.fn(async () => ({ data: [] })) };
+    const { _: args, flags, options } = parseArgs(['perp-pnl-leaderboard', '--symbol', 'BTC', '--premium-labels=yes']);
 
-    await expect(buildCommands({})['prediction-market'](args, api, flags, options))
-      .rejects.toMatchObject({ code: 'INVALID_PARAMS', message: '--neg-risk must be true or false' });
-    expect(api.pmMarketScreener).not.toHaveBeenCalled();
+    await expect(buildCommands({})['token'](args, api, flags, options))
+      .rejects.toMatchObject({ code: 'INVALID_PARAMS', message: '--premium-labels must be true or false' });
+    expect(api.tokenPerpPnlLeaderboard).not.toHaveBeenCalled();
   });
 });
 
@@ -575,7 +575,7 @@ describe('command-specific help', () => {
 
 
 describe('example chain selection', () => {
-  it.each([['profiler', 'first-funder'], ['profiler', 'perp-positions'], ['profiler', 'perp-trades'], ['prediction-market', 'pnl-by-address'], ['prediction-market', 'trades-by-address'], ['prediction-market', 'address-summary']])('keeps EVM examples for %s %s', (group, sub) => {
+  it.each([['profiler', 'first-funder'], ['profiler', 'perp-positions'], ['profiler', 'perp-trades']])('keeps EVM examples for %s %s', (group, sub) => {
     const help = generateSubcommandHelp(group, sub);
     expect(help).toContain('--address 0x...');
     expect(help).not.toContain('So11111111111111111111111111111111111111112');

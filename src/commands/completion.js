@@ -41,7 +41,7 @@ export const UNSCHEMA_COMMANDS = {
  * teaches the spelling we are trying to retire.
  */
 export const EXCLUDED_COMMANDS = new Set([
-  'smart-money', 'profiler', 'token', 'search', 'portfolio', 'prediction-market',
+  'smart-money', 'profiler', 'token', 'search', 'portfolio',
   // Removed commands that still answer COMMAND_UNAVAILABLE.
   ...UNAVAILABLE_COMMANDS,
   'quote', 'execute',
@@ -87,7 +87,7 @@ function safeList(values) {
 
 /**
  * A boolean option never consumes the next word — unless it also declares an
- * enum, which means it accepts an explicit value (`--neg-risk true`, resolved
+ * enum, which means it accepts an explicit value (`--<flag> true`, resolved
  * by resolveBooleanOption). Those stay value-taking so the enum is offered
  * after them and the walker skips the value.
  */

@@ -294,7 +294,6 @@ describe('validateResearchInput', () => {
     ['research token ohlcv', { token: SOL_MINT, limit: '4' }, "Option '--limit' is not supported by nansen research token ohlcv: this endpoint does not paginate."],
     ['research profiler perp-positions', { address: EVM, page: '2' }, "Option '--page' is not supported by nansen research profiler perp-positions: this endpoint does not paginate."],
     ['research smart-money holdings', { token: EVM }, null],
-    ['research prediction-market position-detail', { 'market-id': '1', address: EVM }, "Option '--address' is not recognized by nansen research prediction-market position-detail. Command-specific options: --market-id, --limit, --page, --paginate, --all, --max-pages. Common options also apply; see: nansen schema."],
   ])('%s with %j: flags the command used to ignore', (path, args, message) => {
     const error = check(path, args);
     if (message === null) expect(error).toBeNull();
@@ -1196,12 +1195,6 @@ describe('runCLI failures always exit 1 with success:false (API-1080)', () => {
     const { calls, exitCode, output } = await runCaptured(['research', 'perp', 'screener', ...listArgs]);
     expect(exitCode, JSON.stringify(output)).toBeNull();
     expect(calls[0].body.filters[field]).toEqual(expected);
-  });
-
-  it('sends prediction-market --tags as a list', async () => {
-    const { calls, exitCode, output } = await runCaptured(['research', 'prediction-market', 'market-screener', '--tags', 'Politics,Sports']);
-    expect(exitCode, JSON.stringify(output)).toBeNull();
-    expect(calls[0].body.tags).toEqual(['Politics', 'Sports']);
   });
 
   it('wires --token into smart-money holdings as a lowercased filter', async () => {

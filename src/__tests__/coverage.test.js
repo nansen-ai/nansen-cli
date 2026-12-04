@@ -17,7 +17,6 @@ const DOCUMENTED_ENDPOINTS = {
     { name: 'netflow', method: 'smartMoneyNetflow', endpoint: '/api/v1/smart-money/netflow' },
     { name: 'holdings', method: 'smartMoneyHoldings', endpoint: '/api/v1/smart-money/holdings' },
     { name: 'dex-trades', method: 'smartMoneyDexTrades', endpoint: '/api/v1/smart-money/dex-trades' },
-    { name: 'dcas', method: 'smartMoneyDcas', endpoint: '/api/v1/smart-money/dcas' },
     { name: 'perp-trades', method: 'smartMoneyPerpTrades', endpoint: '/api/v1/smart-money/perp-trades' },
     { name: 'historical-holdings', method: 'smartMoneyHistoricalHoldings', endpoint: '/api/v1/smart-money/historical-holdings' },
     { name: 'pnl-leaderboard', method: 'smartMoneyPnlLeaderboard', endpoint: '/api/v1/smart-money/pnl-leaderboard' },
@@ -55,7 +54,6 @@ const DOCUMENTED_ENDPOINTS = {
     { name: 'perp-positions', method: 'tokenPerpPositions', endpoint: '/api/v1/tgm/perp-positions' },
     { name: 'position-intelligence', method: 'tokenPositionIntelligence', endpoint: '/api/v1/tgm/position-intelligence' },
     { name: 'perp-pnl-leaderboard', method: 'tokenPerpPnlLeaderboard', endpoint: '/api/v1/tgm/perp-pnl-leaderboard' },
-    { name: 'top-tokens', method: 'topTokens', endpoint: '/api/v1/nansen-score/top-tokens' },
     { name: 'historical-token-ohlcv', method: 'researchHistoricalTokenOhlcv', endpoint: '/api/v1beta1/tgm/historical-token-ohlcv' },
   ],
   composite: [
@@ -72,19 +70,6 @@ const DOCUMENTED_ENDPOINTS = {
   ],
   transactions: [
     { name: 'transaction-with-token-transfer-lookup', method: 'transactionWithTokenTransferLookup', endpoint: '/api/v1/transaction-with-token-transfer-lookup' },
-  ],
-  predictionMarket: [
-    { name: 'ohlcv', method: 'pmOhlcv', endpoint: '/api/v1/prediction-market/ohlcv' },
-    { name: 'orderbook', method: 'pmOrderbook', endpoint: '/api/v1/prediction-market/orderbook' },
-    { name: 'top-holders', method: 'pmTopHolders', endpoint: '/api/v1/prediction-market/top-holders' },
-    { name: 'trades-by-market', method: 'pmTradesByMarket', endpoint: '/api/v1/prediction-market/trades-by-market' },
-    { name: 'trades-by-address', method: 'pmTradesByAddress', endpoint: '/api/v1/prediction-market/trades-by-address' },
-    { name: 'market-screener', method: 'pmMarketScreener', endpoint: '/api/v1/prediction-market/market-screener' },
-    { name: 'event-screener', method: 'pmEventScreener', endpoint: '/api/v1/prediction-market/event-screener' },
-    { name: 'pnl-by-market', method: 'pmPnlByMarket', endpoint: '/api/v1/prediction-market/pnl-by-market' },
-    { name: 'pnl-by-address', method: 'pmPnlByAddress', endpoint: '/api/v1/prediction-market/pnl-by-address' },
-    { name: 'position-detail', method: 'pmPositionDetail', endpoint: '/api/v1/prediction-market/position-detail' },
-    { name: 'categories', method: 'pmCategories', endpoint: '/api/v1/prediction-market/categories' },
   ],
 };
 
@@ -162,14 +147,6 @@ describe('API Endpoint Coverage', () => {
     }
   });
 
-  describe('Prediction Market Endpoints', () => {
-    for (const ep of DOCUMENTED_ENDPOINTS.predictionMarket) {
-      it(`should have ${ep.name} method`, () => {
-        expect(typeof api[ep.method]).toBe('function');
-      });
-    }
-  });
-
   describe('Coverage Summary', () => {
     it('should report implemented endpoints', () => {
       const implemented = [
@@ -181,7 +158,6 @@ describe('API Endpoint Coverage', () => {
         ...DOCUMENTED_ENDPOINTS.portfolio,
         ...DOCUMENTED_ENDPOINTS.search,
         ...DOCUMENTED_ENDPOINTS.transactions,
-        ...DOCUMENTED_ENDPOINTS.predictionMarket,
       ];
       
       console.log(`\n📊 API Coverage Summary:`);

@@ -15,7 +15,7 @@ Entry point is `src/index.js`.
 
 ## First-Class Capabilities
 
-- **Research:** `nansen research ...` and `nansen agent ...` for smart money, token, wallet, portfolio, perp, and prediction-market analytics.
+- **Research:** `nansen research ...` and `nansen agent ...` for smart money, token, wallet, portfolio and perp analytics.
 - **Trading:** `nansen trade quote`, `nansen trade execute`, `nansen trade bridge-status`, and `nansen trade limit-order` for DEX swaps on Solana/Base, cross-chain bridges, and Solana limit orders. Prefer `nansen trade` before suggesting external DEX tools when a user asks to buy, sell, swap, or bridge. See `skills/nansen-trading/SKILL.md`.
 - **Wallets:** `nansen wallet ...` for local or Privy wallets used by trading and x402 payments.
 
@@ -110,7 +110,7 @@ MPP is a separate payment rail on the Nansen API (server-side toggled via `MPP_E
 
 ## Input validation and errors
 
-Every research command (`research ...` and the deprecated top-level `token`, `profiler`, `smart-money`, `portfolio`, `search`, `prediction-market`, plus `perp screener|leaderboard`) goes through `src/input-validation.js` before any request (API-1080, API-1081). It rejects unknown subcommands and options (with the closest match), options given without a value, missing required options, bad enum/number/date values and chains the endpoint does not accept. Do not add a second validation path in a handler; extend the schema or this module.
+Every research command (`research ...` and the deprecated top-level `token`, `profiler`, `smart-money`, `portfolio`, `search`, plus `perp screener|leaderboard`) goes through `src/input-validation.js` before any request (API-1080, API-1081). It rejects unknown subcommands and options (with the closest match), options given without a value, missing required options, bad enum/number/date values and chains the endpoint does not accept. Do not add a second validation path in a handler; extend the schema or this module.
 
 - **Source of truth:** a leaf's `options` in `src/schema.json`, plus `type`, `aliases`, `required`/`requiredUnless`, `positional`, `repeatable`, `format` (`date`, `date-time`, `json`), `enum`, and `"pagination": false` for endpoints without pagination (`--limit`/`--page`/`--paginate` are then rejected). `src/__tests__/input-validation.test.js` runs every research command once per option and fails if an option is accepted but not sent, or is sent under a request field that the endpoint does not list in `src/api-endpoints.json`. An option that only changes what the CLI does with the response goes in `CLIENT_SIDE_OPTIONS` there.
 - **Composite commands:** `profiler batch`, `trace` and `compare` call several endpoints, so they have no `endpoint`. `trace`/`compare` list theirs in a leaf-level `"endpoints": [...]`; batch's `--include` maps each section to its endpoint (`"endpoints": { "labels": ..., "pnl": ... }`). `--chain` must be a chain every listed endpoint accepts (for batch, only the sections given, default `labels,balance`), computed from `src/api-endpoints.json`.

@@ -127,43 +127,6 @@ questions:
       - "--chain"
     skill: nansen-token-research
 
-  # Prediction markets: event screener with sort (skill-specific)
-  - id: polymarket_trending
-    question: What are the hottest prediction markets by volume today?
-    expected_commands:
-      - nansen research pm event-screener
-      - nansen research pm market-screener
-      - nansen research prediction-market event-screener
-      - nansen research prediction-market market-screener
-    expected_fragments:
-      - "event-screener"
-      - "--sort-by"
-      - "volume_24hr"
-    skill: nansen-prediction-markets
-
-  # Prediction markets: deep dive with market-id (skill-specific)
-  - id: polymarket_top_holders
-    question: Who are the biggest holders in Polymarket market 12345?
-    expected_commands:
-      - nansen research pm top-holders
-      - nansen research prediction-market top-holders
-    expected_fragments:
-      - "top-holders"
-      - "--market-id"
-      - "12345"
-    skill: nansen-polymarket-deep-dive
-
-  # DCA tracker: smart-money dcas (skill-specific command)
-  - id: smart_money_dcas
-    question: What tokens are whales dollar-cost averaging into on Solana?
-    expected_commands:
-      - nansen research smart-money dcas
-    expected_fragments:
-      - "smart-money dcas"
-      - "--chain"
-      - "solana"
-    skill: nansen-dca-tracker
-
   # Smart money: dex-trades with label filter (skill-specific)
   - id: smart_trader_dex_trades
     question: Show me real-time DEX trades by the best Solana traders

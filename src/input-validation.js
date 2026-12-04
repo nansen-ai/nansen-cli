@@ -122,9 +122,9 @@ export function unknownCommandError(kind, name, available) {
 // ============= Command resolution =============
 
 // Top-level shortcuts that resolve before routing (mirrors COMMAND_ALIASES in cli.js).
-const CATEGORY_ALIASES = { tgm: 'token', sm: 'smart-money', prof: 'profiler', port: 'portfolio', pm: 'prediction-market' };
+const CATEGORY_ALIASES = { tgm: 'token', sm: 'smart-money', prof: 'profiler', port: 'portfolio' };
 // Categories that still run without the `research` prefix.
-const TOP_LEVEL_CATEGORIES = new Set(['smart-money', 'profiler', 'token', 'search', 'portfolio', 'prediction-market']);
+const TOP_LEVEL_CATEGORIES = new Set(['smart-money', 'profiler', 'token', 'search', 'portfolio']);
 // Subcommand spellings a handler accepts besides the schema name.
 export const SUBCOMMAND_ALIASES = { portfolio: { 'defi-holdings': 'defi' } };
 // Commands whose endpoint was removed. Their handler still answers with
