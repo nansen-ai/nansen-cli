@@ -367,40 +367,6 @@ function parseSafeIntegerOption(
   return value;
 }
 
-function parseFiniteNumberOption(name, options, flags) {
-  if (flags[name]) {
-    throw new NansenError(
-      `--${name} requires a finite number`,
-      ErrorCode.INVALID_PARAMS,
-    );
-  }
-  if (options[name] === undefined) return undefined;
-
-  const rawValue = options[name];
-  if (Array.isArray(rawValue)) {
-    throw new NansenError(
-      `--${name} may only be specified once`,
-      ErrorCode.INVALID_PARAMS,
-    );
-  }
-  if (typeof rawValue === 'string' && rawValue.trim() === '') {
-    throw new NansenError(
-      `--${name} requires a finite number`,
-      ErrorCode.INVALID_PARAMS,
-    );
-  }
-  const value = typeof rawValue === 'string' || typeof rawValue === 'number'
-    ? Number(rawValue)
-    : NaN;
-  if (!Number.isFinite(value)) {
-    throw new NansenError(
-      `--${name} must be a finite number; received: ${String(rawValue)}`,
-      ErrorCode.INVALID_PARAMS,
-    );
-  }
-  return value;
-}
-
 function parseNonNegativeSafeIntegerOption(name, options, flags, defaultValue) {
   const value = parseSafeIntegerOption(
     name,
@@ -2068,8 +2034,7 @@ export function buildCommands(deps = {}) {
       const timeframe = options.timeframe || '24h';
       const filters = parseFiltersOption(options.filters);
       const orderBy = parseSort(options.sort, options['order-by']);
-      // top-tokens has its own --limit (a result count, not a page size).
-      const pagination = subcommand === 'top-tokens' ? undefined : buildPagination(options);
+      const pagination = buildPagination(options);
       const days = [
         'flows',
         'dex-trades',
@@ -2230,13 +2195,8 @@ export function buildCommands(deps = {}) {
           const result = await apiInstance.tokenPerpPnlLeaderboard({ tokenSymbol, filters, orderBy, pagination, days, date, withLabels });
           return withPremiumLabelsHint(result, 'trader_address_label', withLabels, errorOutput);
         },
-        'top-tokens': () => {
-          const marketCapGroup = options['market-cap'] || options['market-cap-group'];
-          const limit = parseNonNegativeSafeIntegerOption('limit', options, flags);
-          return apiInstance.topTokens({ marketCapGroup, limit });
-        },
         'help': () => ({
-          commands: ['info', 'ohlcv', 'screener', 'holders', 'flows', 'dex-trades', 'pnl', 'who-bought-sold', 'flow-intelligence', 'transfers', 'jup-dca', 'perp-trades', 'perp-positions', 'perp-pnl-leaderboard', 'top-tokens'],
+          commands: ['info', 'ohlcv', 'screener', 'holders', 'flows', 'dex-trades', 'pnl', 'who-bought-sold', 'flow-intelligence', 'transfers', 'jup-dca', 'perp-trades', 'perp-positions', 'perp-pnl-leaderboard'],
           description: 'Token God Mode endpoints',
           example: 'nansen token screener --chain solana --timeframe 24h --smart-money --include-stablecoins false'
         })
@@ -2358,66 +2318,11 @@ export function buildCommands(deps = {}) {
 
     'points': async () => {
       throw new CommandError('The points leaderboard endpoint has been removed. Run "nansen research" to explore other analytics commands.', 'COMMAND_UNAVAILABLE');
-    },
-
-    'prediction-market': async (args, apiInstance, flags, options) => {
-      if (Date.now() < new Date('2026-03-16T00:00:00Z').getTime()) {
-        process.stderr.write('⚠️  PnL data for prediction markets is temporarily unavailable while we improve accuracy. We\'ll update once resolved.\n');
-      }
-      const subcommand = args[0] || 'help';
-      const marketId = options['market-id'];
-      const address = options.address;
-      const sortBy = options['sort-by'];
-      const query = options.query;
-      const status = options.status;
-      const orderBy = parseSort(options.sort, options['order-by']);
-      const pagination = buildPagination(options);
-
-      // Screener-specific filter options
-      const isScreener = subcommand === 'market-screener' || subcommand === 'event-screener';
-      const tags = parseCsvOption(options.tags, 'tags');
-      const minLiquidity = isScreener ? parseFiniteNumberOption('min-liquidity', options, flags) : undefined;
-      const maxLiquidity = isScreener ? parseFiniteNumberOption('max-liquidity', options, flags) : undefined;
-      const maxUniqueTraders24h = isScreener ? parseFiniteNumberOption('max-unique-traders-24h', options, flags) : undefined;
-      const minVolume24hr = isScreener ? parseFiniteNumberOption('min-volume-24hr', options, flags) : undefined;
-      const negRisk = resolveBooleanOption(options, flags, 'neg-risk');
-      const minOpenInterest = isScreener ? parseFiniteNumberOption('min-open-interest', options, flags) : undefined;
-      const maxOpenInterest = isScreener ? parseFiniteNumberOption('max-open-interest', options, flags) : undefined;
-      const endDateBefore = options['end-date-before'];
-      const endDateAfter = options['end-date-after'];
-      const minPrice = subcommand === 'market-screener' ? parseFiniteNumberOption('min-price', options, flags) : undefined;
-      const maxPrice = subcommand === 'market-screener' ? parseFiniteNumberOption('max-price', options, flags) : undefined;
-
-      const handlers = {
-        'ohlcv': () => apiInstance.pmOhlcv({ marketId, orderBy, pagination }),
-        'orderbook': () => apiInstance.pmOrderbook({ marketId, pagination }),
-        'top-holders': () => apiInstance.pmTopHolders({ marketId, orderBy, pagination }),
-        'trades-by-market': () => apiInstance.pmTradesByMarket({ marketId, orderBy, pagination }),
-        'trades-by-address': () => apiInstance.pmTradesByAddress({ address, orderBy, pagination }),
-        'market-screener': () => apiInstance.pmMarketScreener({ orderBy, sortBy, query, status, tags, minLiquidity, maxLiquidity, maxUniqueTraders24h, minVolume24hr, negRisk, minOpenInterest, maxOpenInterest, endDateBefore, endDateAfter, minPrice, maxPrice, pagination }),
-        'event-screener': () => apiInstance.pmEventScreener({ orderBy, sortBy, query, status, tags, minLiquidity, maxLiquidity, maxUniqueTraders24h, minVolume24hr, negRisk, minOpenInterest, maxOpenInterest, endDateBefore, endDateAfter, pagination }),
-        'pnl-by-market': () => apiInstance.pmPnlByMarket({ marketId, orderBy, pagination }),
-        'pnl-by-address': () => apiInstance.pmPnlByAddress({ address, orderBy, pagination }),
-        'position-detail': () => apiInstance.pmPositionDetail({ marketId, pagination }),
-        'categories': () => apiInstance.pmCategories({ pagination }),
-        'address-summary': () => apiInstance.pmAddressSummary({ address, pagination }),
-        'help': () => ({
-          commands: ['ohlcv', 'orderbook', 'top-holders', 'trades-by-market', 'trades-by-address', 'market-screener', 'event-screener', 'pnl-by-market', 'pnl-by-address', 'position-detail', 'categories', 'address-summary'],
-          description: 'Polymarket prediction market analytics',
-          example: 'nansen research pm market-screener --sort-by volume_24hr --limit 20'
-        })
-      };
-
-      if (!Object.hasOwn(handlers, subcommand)) {
-        throw unknownCommandError('prediction-market subcommand', subcommand, Object.keys(handlers).filter(k => k !== 'help'));
-      }
-
-      return handlers[subcommand]();
     }
   };
 
   // 'research' delegates to the category handlers defined above
-  const RESEARCH_CATEGORIES = new Set(['smart-money', 'profiler', 'token', 'search', 'perp', 'portfolio', 'prediction-market']);
+  const RESEARCH_CATEGORIES = new Set(['smart-money', 'profiler', 'token', 'search', 'perp', 'portfolio']);
 
   // The analytics-only perp handler, captured before the trading wrapper below
   // replaces cmds['perp']. Both the wrapper and the research dispatch route to
@@ -2621,8 +2526,7 @@ export const COMMAND_ALIASES = {
   'tgm': 'token',           // Token God Mode
   'sm': 'smart-money',      // Smart Money
   'prof': 'profiler',       // Profiler
-  'port': 'portfolio',      // Portfolio
-  'pm': 'prediction-market' // Prediction Market
+  'port': 'portfolio'       // Portfolio
 };
 
 // Aliases used inside the 'research' namespace
@@ -2630,8 +2534,7 @@ export const RESEARCH_CATEGORY_ALIASES = {
   'tgm': 'token',
   'sm': 'smart-money',
   'prof': 'profiler',
-  'port': 'portfolio',
-  'pm': 'prediction-market'
+  'port': 'portfolio'
 };
 
 // Cost lines for help: the base cost, then each spec variant that costs

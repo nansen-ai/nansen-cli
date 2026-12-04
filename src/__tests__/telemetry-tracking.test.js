@@ -74,7 +74,6 @@ describe('telemetry tracking for all first-level commands', () => {
     { category: 'token',       sub: 'screener' },
     { category: 'search',      sub: 'search', extraOpts: ['--query', 'bitcoin'] },
     { category: 'portfolio',   sub: 'defi', extraOpts: ['--address', '0x1234'] },
-    { category: 'prediction-market', sub: 'market-screener' },
   ];
 
   for (const { category, sub, extraOpts = [] } of researchCategories) {
@@ -408,7 +407,7 @@ describe('telemetry tracking for all first-level commands', () => {
     // Commands explicitly tested above (must stay in sync)
     const testedCommands = new Set([
       // research sub-categories (tested via both `research <cat>` and deprecated alias)
-      'smart-money', 'profiler', 'token', 'search', 'perp', 'portfolio', 'points', 'prediction-market',
+      'smart-money', 'profiler', 'token', 'search', 'perp', 'portfolio', 'points',
       'research',
       // operational ('auth', 'doctor --offline', and cache are tested as
       // deliberately untracked — the offline contract covers telemetry)

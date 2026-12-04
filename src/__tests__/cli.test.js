@@ -186,74 +186,30 @@ describe('CLI Smoke Tests', () => {
     const { stdout } = runCLI('research token help');
     expect(stdout).toContain('screener');
     expect(stdout).toContain('ohlcv');
-    expect(stdout).toContain('top-tokens');
+    expect(JSON.parse(stdout).data.commands).not.toContain('top-tokens');
   });
 
-  it('should route research prediction-market commands', () => {
-    const { stdout } = runCLI('research pm help');
-    expect(stdout).toContain('ohlcv');
-    expect(stdout).toContain('market-screener');
-    expect(stdout).toContain('categories');
-    expect(stdout).toContain('address-summary');
-  });
-
-  it('should route top-level pm alias to prediction-market', () => {
-    const { stdout } = runCLI('pm help');
-    expect(stdout).toContain('ohlcv');
-    expect(stdout).toContain('market-screener');
-    expect(stdout).toContain('categories');
-    expect(stdout).toContain('address-summary');
-  });
-
-  it('should error on pm ohlcv without --market-id', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm ohlcv');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
-    expect(json.code).toBe('MISSING_PARAM');
-  });
-
-  it('should error on pm trades-by-address without --address', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm trades-by-address');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
-    expect(json.code).toBe('MISSING_PARAM');
-  });
-
-  it('should error on pm trades-by-address with invalid address', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm trades-by-address --address notanaddress');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
-    expect(json.code).toBe('INVALID_ADDRESS');
-  });
-
-  it('should error on pm address-summary without --address', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm address-summary');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
-    expect(json.code).toBe('MISSING_PARAM');
-  });
-
-  it('should error on pm address-summary with invalid address', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm address-summary --address notanaddress');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
-    expect(json.code).toBe('INVALID_ADDRESS');
-  });
-
-  it('should list available subcommands for unknown pm subcommand', () => {
-    const { stdout, stderr, exitCode } = runCLI('research pm nonexistent');
-    expect(exitCode).not.toBe(0);
-    const output = stdout || stderr;
-    const json = JSON.parse(output.split('\n').find(l => l.startsWith('{')));
+  // The API removed these endpoints on 2026-12-04, so the CLI no longer offers them.
+  it.each([
+    ['research prediction-market market-screener', 'Unknown research category: prediction-market'],
+    ['research pm help', 'Unknown research category: pm'],
+    ['prediction-market market-screener', 'Unknown command: prediction-market'],
+    ['pm help', 'Unknown command: pm'],
+    ['research token top-tokens --limit 5', 'Unknown token subcommand: top-tokens'],
+    ['token top-tokens', 'Unknown token subcommand: top-tokens'],
+    ['research smart-money dcas', 'Unknown smart-money subcommand: dcas'],
+  ])('rejects the removed command `%s` as unknown', (args, message) => {
+    const { stdout, stderr, exitCode } = runCLI(args);
+    expect(exitCode).toBe(1);
+    const json = JSON.parse((stdout || stderr).split('\n').find(l => l.startsWith('{')));
     expect(json.success).toBe(false);
-    expect(json.error).toContain('Unknown prediction-market subcommand');
-    expect(json.error).toContain('ohlcv');
     expect(json.code).toBe('UNKNOWN_COMMAND');
+    expect(json.error).toContain(message);
+  });
+
+  it('no longer lists prediction-market among the research categories', () => {
+    const { stdout } = runCLI('research help');
+    expect(JSON.parse(stdout).data.categories).not.toContain('prediction-market');
   });
 
   it('should still route deprecated smart-money path', () => {

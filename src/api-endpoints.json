@@ -30,12 +30,6 @@
     "/api/v1/feedback/{feedback_id}": {
       "fields": []
     },
-    "/api/v1/nansen-score/top-tokens": {
-      "fields": [
-        "limit",
-        "market_cap_group"
-      ]
-    },
     "/api/v1/perp-leaderboard": {
       "fields": [
         "date",
@@ -100,116 +94,6 @@
       "fields": [
         "address",
         "wallet_address"
-      ]
-    },
-    "/api/v1/prediction-market/address-summary": {
-      "fields": [
-        "address",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/categories": {
-      "fields": [
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/event-screener": {
-      "fields": [
-        "end_date_after",
-        "end_date_before",
-        "max_liquidity",
-        "max_open_interest",
-        "max_unique_traders_24h",
-        "min_liquidity",
-        "min_open_interest",
-        "min_volume_24hr",
-        "neg_risk",
-        "order_by",
-        "pagination",
-        "query",
-        "sort_by",
-        "status",
-        "tags"
-      ]
-    },
-    "/api/v1/prediction-market/market-screener": {
-      "fields": [
-        "end_date_after",
-        "end_date_before",
-        "max_liquidity",
-        "max_open_interest",
-        "max_price",
-        "max_unique_traders_24h",
-        "min_liquidity",
-        "min_open_interest",
-        "min_price",
-        "min_volume_24hr",
-        "neg_risk",
-        "order_by",
-        "pagination",
-        "query",
-        "sort_by",
-        "status",
-        "tags"
-      ]
-    },
-    "/api/v1/prediction-market/ohlcv": {
-      "fields": [
-        "date",
-        "market_id",
-        "order_by",
-        "pagination",
-        "sort"
-      ]
-    },
-    "/api/v1/prediction-market/orderbook": {
-      "fields": [
-        "market_id",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/pnl-by-address": {
-      "fields": [
-        "address",
-        "order_by",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/pnl-by-market": {
-      "fields": [
-        "market_id",
-        "order_by",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/position-detail": {
-      "fields": [
-        "market_id",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/top-holders": {
-      "fields": [
-        "market_id",
-        "order_by",
-        "pagination",
-        "sort"
-      ]
-    },
-    "/api/v1/prediction-market/trades-by-address": {
-      "fields": [
-        "address",
-        "date",
-        "order_by",
-        "pagination"
-      ]
-    },
-    "/api/v1/prediction-market/trades-by-market": {
-      "fields": [
-        "date",
-        "market_id",
-        "order_by",
-        "pagination"
       ]
     },
     "/api/v1/profiler/address/counterparties": {
@@ -1471,6 +1355,7 @@
         "as_of_ts",
         "chain",
         "date_from",
+        "date_to",
         "timeframe",
         "token_address"
       ],

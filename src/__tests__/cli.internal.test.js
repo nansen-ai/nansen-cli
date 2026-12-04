@@ -2751,66 +2751,13 @@ describe('buildCommands', () => {
       });
     });
 
-    it('should pass top-tokens --limit as a safe integer', async () => {
-      const mockApi = {
-        topTokens: vi.fn().mockResolvedValue({ data: [] })
-      };
-      await commands['token'](['top-tokens'], mockApi, {}, { limit: '10' });
-
-      expect(mockApi.topTokens).toHaveBeenCalledWith({ marketCapGroup: undefined, limit: 10 });
-    });
-
-    it.each(['500abc', '2.5', 'abc'])(
-      'should reject malformed top-tokens --limit value %s before the handler runs',
-      async (limit) => {
-        const mockApi = {
-          topTokens: vi.fn().mockResolvedValue({ data: [] })
-        };
-
-        await expect(commands['token'](['top-tokens'], mockApi, {}, { limit })).rejects.toMatchObject({
-          code: ErrorCode.INVALID_PARAMS,
-        });
-
-        expect(mockApi.topTokens).not.toHaveBeenCalled();
-      },
-    );
-
-    it('should reject unsafe top-tokens --limit before calling the API', async () => {
-      const mockApi = {
-        topTokens: vi.fn().mockResolvedValue({ data: [] })
-      };
-
-      await expect(commands['token'](['top-tokens'], mockApi, {}, { limit: '9007199254740992' }))
-        .rejects.toMatchObject({
-          code: ErrorCode.INVALID_PARAMS,
-          message: '--limit must be a non-negative safe integer; received: 9007199254740992',
-        });
-
-      expect(mockApi.topTokens).not.toHaveBeenCalled();
-    });
-
-    it('should reject negative top-tokens --limit before calling the API', async () => {
-      const mockApi = {
-        topTokens: vi.fn().mockResolvedValue({ data: [] })
-      };
-
-      await expect(commands['token'](['top-tokens'], mockApi, {}, { limit: '-5' }))
-        .rejects.toMatchObject({
-          code: ErrorCode.INVALID_PARAMS,
-        });
-
-      expect(mockApi.topTokens).not.toHaveBeenCalled();
-    });
-
-    it('should reject bare top-tokens --limit', async () => {
-      const mockApi = {
-        topTokens: vi.fn().mockResolvedValue({ data: [] })
-      };
-
-      await expect(commands['token'](['top-tokens'], mockApi, { limit: true }, {}))
-        .rejects.toThrow('--limit requires a non-negative safe integer value');
-
-      expect(mockApi.topTokens).not.toHaveBeenCalled();
+    it('should reject the removed top-tokens subcommand without a request', async () => {
+      const mockApi = { request: vi.fn() };
+      await expect(commands['token'](['top-tokens'], mockApi, {}, { limit: '10' })).rejects.toMatchObject({
+        code: 'UNKNOWN_COMMAND',
+        message: expect.stringContaining('Unknown token subcommand: top-tokens'),
+      });
+      expect(mockApi.request).not.toHaveBeenCalled();
     });
 
     it('should call screener with chains and timeframe', async () => {
@@ -4116,7 +4063,6 @@ describe('SCHEMA', () => {
     expect(r['profiler']).toBeDefined();
     expect(r['token']).toBeDefined();
     expect(r['portfolio']).toBeDefined();
-    expect(r['prediction-market']).toBeDefined();
   });
 
   it('should define subcommands for smart-money', () => {
@@ -4144,66 +4090,6 @@ describe('SCHEMA', () => {
     expect(token.subcommands['flows']).toBeDefined();
     expect(token.subcommands['pnl']).toBeDefined();
     expect(token.subcommands['perp-trades']).toBeDefined();
-  });
-
-  it('should define subcommands for prediction-market', () => {
-    const pm = SCHEMA.commands.research.subcommands['prediction-market'];
-    expect(pm.subcommands['ohlcv']).toBeDefined();
-    expect(pm.subcommands['orderbook']).toBeDefined();
-    expect(pm.subcommands['top-holders']).toBeDefined();
-    expect(pm.subcommands['trades-by-market']).toBeDefined();
-    expect(pm.subcommands['trades-by-address']).toBeDefined();
-    expect(pm.subcommands['market-screener']).toBeDefined();
-    expect(pm.subcommands['event-screener']).toBeDefined();
-    expect(pm.subcommands['pnl-by-market']).toBeDefined();
-    expect(pm.subcommands['pnl-by-address']).toBeDefined();
-    expect(pm.subcommands['position-detail']).toBeDefined();
-    expect(pm.subcommands['categories']).toBeDefined();
-  });
-
-  it('should have required market-id option for pm market endpoints', () => {
-    const ohlcv = SCHEMA.commands.research.subcommands['prediction-market'].subcommands['ohlcv'];
-    expect(ohlcv.options['market-id'].required).toBe(true);
-    // Note: type removed in minimal schema (skills document types)
-  });
-
-  it('should have required address option for pm address endpoints', () => {
-    const trades = SCHEMA.commands.research.subcommands['prediction-market'].subcommands['trades-by-address'];
-    expect(trades.options.address.required).toBe(true);
-  });
-
-  it('splits --tags CSV into an array for market-screener', async () => {
-    const mockApi = { pmMarketScreener: vi.fn().mockResolvedValue({ markets: [] }) };
-    const commands = buildCommands({});
-    await commands['prediction-market'](['market-screener'], mockApi, {}, { tags: 'defi,nft' });
-    expect(mockApi.pmMarketScreener).toHaveBeenCalledWith(expect.objectContaining({
-      tags: ['defi', 'nft'],
-    }));
-  });
-
-  it('rejects non-string --tags (JSON-primitive) with INVALID_PARAMS instead of crashing', async () => {
-    const mockApi = { pmMarketScreener: vi.fn().mockResolvedValue({ markets: [] }) };
-    const commands = buildCommands({});
-    await expect(
-      commands['prediction-market'](['market-screener'], mockApi, {}, { tags: true })
-    ).rejects.toMatchObject({ code: ErrorCode.INVALID_PARAMS });
-  });
-
-  it('accepts a repeated --tags flag (parseArgs array) instead of rejecting it as non-string', async () => {
-    const mockApi = { pmMarketScreener: vi.fn().mockResolvedValue({ markets: [] }) };
-    const commands = buildCommands({});
-    await commands['prediction-market'](['market-screener'], mockApi, {}, { tags: ['defi', 'nft'] });
-    expect(mockApi.pmMarketScreener).toHaveBeenCalledWith(expect.objectContaining({
-      tags: ['defi', 'nft'],
-    }));
-  });
-
-  it('rejects a non-string element in a repeated --tags flag', async () => {
-    const mockApi = { pmMarketScreener: vi.fn().mockResolvedValue({ markets: [] }) };
-    const commands = buildCommands({});
-    await expect(
-      commands['prediction-market'](['market-screener'], mockApi, {}, { tags: ['defi', true] })
-    ).rejects.toMatchObject({ code: ErrorCode.INVALID_PARAMS });
   });
 
   // Note: returns removed in minimal schema (skills document output fields)
@@ -7061,7 +6947,13 @@ describe('SCHEMA structure', () => {
     expect(researchSubs).toContain('search');
     expect(researchSubs).toContain('perp');
     expect(researchSubs).toContain('portfolio');
-    expect(researchSubs).toContain('prediction-market');
+  });
+
+  it('leaves the removed prediction-market, top-tokens and dcas commands out of the schema', () => {
+    const research = SCHEMA.commands.research.subcommands;
+    expect(research['prediction-market']).toBeUndefined();
+    expect(research.token.subcommands['top-tokens']).toBeUndefined();
+    expect(research['smart-money'].subcommands.dcas).toBeUndefined();
   });
 
   it('leaves the removed points leaderboard out of the schema', () => {
