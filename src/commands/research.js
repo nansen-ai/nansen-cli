@@ -246,7 +246,7 @@ export function buildResearchCommands(deps = {}) {
         rejectBlankOption(options[name], name, example);
       }
 
-      const orderBy = parseSort(options.sort, options['order-by']);
+      const orderBy = parseSort(options.sort, options['order-by'], { validateJsonDirections: true });
       const pagination = buildPagination(options);
       const filters = parseFiltersOption(options.filters);
       const { fromDate, toDate } = resolveDateRange(options);

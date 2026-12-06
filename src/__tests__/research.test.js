@@ -714,6 +714,36 @@ describe('buildResearchCommands handler', () => {
     }));
   });
 
+  it('rejects an invalid historical-dex-trades sort direction before calling the API', async () => {
+    const options = { token: TOKENS.solana, 'from-date': FROM, 'to-date': TO, chain: 'solana' };
+    const message = '--sort direction must be asc or desc, got "SIDEWAYS" (e.g. --sort value_usd:desc)';
+    for (const ordering of [
+      { sort: 'value_usd:SIDEWAYS' },
+      { 'order-by': [{ field: 'value_usd', direction: 'SIDEWAYS' }] },
+    ]) {
+      const api = makeMockApi();
+      await expect(cmds.research(['historical-dex-trades'], api, {}, { ...options, ...ordering }))
+        .rejects.toMatchObject({ code: 'INVALID_PARAMS', message });
+      expect(api.researchDexTrades).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([['ASC', 'ASC'], ['DESC', 'DESC'], ['asc', 'ASC'], [' DeSc ', 'DESC']])(
+    'normalizes historical-dex-trades order-by direction %j like sort', async (input, direction) => {
+      const options = { token: TOKENS.solana, 'from-date': FROM, 'to-date': TO, chain: 'solana' };
+      for (const ordering of [
+        { sort: `value_usd:${input}` },
+        { 'order-by': [{ field: 'value_usd', direction: input }] },
+      ]) {
+        const api = makeMockApi();
+        await cmds.research(['historical-dex-trades'], api, {}, { ...options, ...ordering });
+        expect(api.researchDexTrades).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+          orderBy: [{ field: 'value_usd', direction }],
+        }));
+      }
+    },
+  );
+
   it('dispatches historical-pnl-leaderboard', async () => {
     mockApi = makeMockApi();
     await cmds.research(['historical-pnl-leaderboard'], mockApi, {}, {
