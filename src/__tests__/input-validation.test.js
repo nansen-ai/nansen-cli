@@ -1282,6 +1282,16 @@ describe('token indicators chains', () => {
     });
   });
 
+  it('rejects a removed chain on the deprecated top-level token indicators too', async () => {
+    const { calls, exitCode, output } = await runCaptured(['token', 'indicators', '--token', EVM, '--chain', 'polygon']);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({
+      code: 'INVALID_PARAMS',
+      error: `Chain 'polygon' is not supported by nansen token indicators. Supported chains: ${INDICATORS_CHAINS}`,
+    });
+  });
+
   it.each([
     ['ethereum', 'ethereum'],
     ['solana', 'solana'],
