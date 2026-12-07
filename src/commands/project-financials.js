@@ -47,6 +47,13 @@ function list(value) {
   return values.length ? values : undefined;
 }
 
+// The validator matches enum values case-insensitively but the API does not;
+// every enum on these routes is lower-case, so lower-casing gives its spelling.
+function lower(value) {
+  if (value === undefined || value === null) return undefined;
+  return Array.isArray(value) ? value.map(item => item.toLowerCase()) : String(value).toLowerCase();
+}
+
 function dateRange(options) {
   const from = options['from-date'];
   const to = options['to-date'];
@@ -76,21 +83,21 @@ export async function runProjectFinancials(args, apiInstance, flags, options, { 
         projectIds: list(options.projects),
         sectors: list(options.sectors),
         search: options.search,
-        hasMetrics: list(options['has-metrics']),
+        hasMetrics: lower(list(options['has-metrics'])),
         pagination: buildPagination(options),
       });
     case 'timeseries':
       return apiInstance.projectFinancialsTimeseries({
         projectIds: list(options.projects),
-        metrics: list(options.metrics),
+        metrics: lower(list(options.metrics)),
         date: dateRange(options),
-        groupBy: options['group-by'],
-        interval: options.interval,
+        groupBy: lower(options['group-by']),
+        interval: lower(options.interval),
       });
     case 'ranking':
       return apiInstance.projectFinancialsRanking({
-        metric: options.metric,
-        window: options.timeframe,
+        metric: lower(options.metric),
+        window: lower(options.timeframe),
         sectors: list(options.sectors),
         chain: options.chain,
         orderBy: options.order === undefined ? undefined : String(options.order).toUpperCase(),

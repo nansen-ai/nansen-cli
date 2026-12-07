@@ -665,13 +665,13 @@ export function isUsageError(errorData, { pretty, table, csv, stream, isTTY }) {
  * Data-source credit for a response that carries an `attribution` object
  * ({ source, url }, as the project financials routes return). The JSON
  * envelope keeps it; table, CSV, NDJSON and a --fields list without
- * `attribution` drop it, so name the source on stderr instead. Null when
+ * `attribution` or `attribution.source` drop it, so name the source on stderr instead. Null when
  * nothing is dropped or there is no attribution.
  */
 export function attributionNote(result, { fields, table, csv, stream } = {}) {
   const attribution = result && typeof result === 'object' && !Array.isArray(result) ? result.attribution : undefined;
   if (!attribution || typeof attribution !== 'object' || typeof attribution.source !== 'string' || !attribution.source.trim()) return null;
-  const dropped = table || csv || stream || (fields && !fields.some(field => field === 'attribution' || field.startsWith('attribution.')));
+  const dropped = table || csv || stream || (fields && !fields.some(field => field === 'attribution' || field === 'attribution.source'));
   if (!dropped) return null;
   const url = typeof attribution.url === 'string' && attribution.url.trim() ? ` (${attribution.url.trim()})` : '';
   return `Data: ${attribution.source.trim()}${url}`;

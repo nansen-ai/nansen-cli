@@ -124,6 +124,15 @@ describe('project-financials request bodies', () => {
     expect(calls[0].body.chains).toEqual(['ethereum']);
   });
 
+  it('sends enum values in the schema spelling, whatever the case typed', async () => {
+    expect((await run(pf('projects', '--has-metrics', 'FEES,Revenue', '--has-metrics', 'TVL'))).calls[0].body)
+      .toEqual({ has_metrics: ['fees', 'revenue', 'tvl'] });
+    expect((await run(pf('timeseries', '--projects', 'aave', '--metrics', 'FEES,Tvl', '--group-by', 'CHAIN', '--interval', 'WEEK'))).calls[0].body)
+      .toEqual({ project_ids: ['aave'], metrics: ['fees', 'tvl'], group_by: 'chain', interval: 'week' });
+    expect((await run(pf('ranking', '--metric', 'REVENUE', '--timeframe', '30D'))).calls[0].body)
+      .toEqual({ metric: 'revenue', window: '30d' });
+  });
+
   it('summary sends the project IDs', async () => {
     const { calls, output } = await run(pf('summary', '--projects', 'aave', '--projects', 'hyperliquid'));
     expect(calls).toEqual([{ endpoint: '/api/v1beta1/project-financials/summary', body: { project_ids: ['aave', 'hyperliquid'] } }]);
@@ -200,6 +209,17 @@ describe('project-financials attribution', () => {
     const { errors, output } = await run(pf('summary', '--projects', 'aave', '--fields', 'project_id,attribution'));
     expect(errors).not.toContain(CREDIT);
     expect(output.data.attribution).toEqual(ATTRIBUTION);
+  });
+
+  it('names the source when --fields keeps only part of attribution without the source', async () => {
+    const { errors, output } = await run(pf('summary', '--projects', 'aave', '--fields', 'project_id,attribution.url'));
+    expect(errors).toContain(CREDIT);
+    expect(output.data.attribution).toEqual({ url: ATTRIBUTION.url });
+  });
+
+  it('writes no note when --fields keeps attribution.source', async () => {
+    const { errors } = await run(pf('summary', '--projects', 'aave', '--fields', 'project_id,attribution.source'));
+    expect(errors).not.toContain(CREDIT);
   });
 
   it('attributionNote ignores responses without a usable attribution', () => {
