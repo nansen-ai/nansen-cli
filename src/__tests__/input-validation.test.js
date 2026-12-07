@@ -1263,3 +1263,46 @@ describe('--chain takes one chain', () => {
     expect(one.calls[0].body.chains).toEqual(['ethereum']);
   });
 });
+
+// The API serves token indicators (Nansen Score) on five chains only. The list
+// comes from the API spec via `npm run endpoints:sync`; a removed chain is
+// refused before any request, so it costs no credits.
+describe('token indicators chains', () => {
+  const INDICATORS_CHAINS = 'base, bnb, ethereum, robinhood, solana';
+
+  it.each(['polygon', 'arbitrum', 'avalanche', 'optimism', 'monad'])('rejects %s without a request', async (chain) => {
+    const { calls, exitCode, output } = await runCaptured(['research', 'token', 'indicators', '--token', EVM, '--chain', chain]);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({
+      success: false,
+      code: 'INVALID_PARAMS',
+      error: `Chain '${chain}' is not supported by nansen research token indicators. Supported chains: ${INDICATORS_CHAINS}`,
+      details: { param: '--chain' },
+    });
+  });
+
+  it('rejects a removed chain on the deprecated top-level token indicators too', async () => {
+    const { calls, exitCode, output } = await runCaptured(['token', 'indicators', '--token', EVM, '--chain', 'polygon']);
+    expect(exitCode).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toMatchObject({
+      code: 'INVALID_PARAMS',
+      error: `Chain 'polygon' is not supported by nansen token indicators. Supported chains: ${INDICATORS_CHAINS}`,
+    });
+  });
+
+  it.each([
+    ['ethereum', 'ethereum'],
+    ['solana', 'solana'],
+    ['bnb', 'bnb'],
+    ['bsc', 'bnb'],
+    ['base', 'base'],
+    ['robinhood', 'robinhood'],
+  ])('sends --chain %s as %s', async (given, sent) => {
+    const token = sent === 'solana' ? SOL_MINT : EVM;
+    const { calls, exitCode, output } = await runCaptured(['research', 'token', 'indicators', '--token', token, '--chain', given]);
+    expect(exitCode, JSON.stringify(output)).toBeNull();
+    expect(calls).toEqual([{ endpoint: '/api/v1/tgm/indicators', body: { token_address: token, chain: sent } }]);
+  });
+});
