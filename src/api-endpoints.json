@@ -1342,8 +1342,8 @@
     "/api/v1beta1/project-financials/ranking": {
       "fields": [
         "chain",
+        "direction",
         "metric",
-        "order_by",
         "pagination",
         "sectors",
         "window"

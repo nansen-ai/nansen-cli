@@ -2297,13 +2297,13 @@
                   "chainNamespace": "project-financials",
                   "description": "Rank by this chain's amounts only, using the chain IDs the projects command returns (not Nansen chain names); omit to rank by project totals"
                 },
-                "order": {
+                "direction": {
                   "type": "string",
                   "enum": [
                     "asc",
                     "desc"
                   ],
-                  "description": "desc ranks the largest value first, asc the smallest (API default: desc); sent as order_by"
+                  "description": "desc ranks the largest value first, asc the smallest (API default: desc)"
                 }
               },
               "returns": [

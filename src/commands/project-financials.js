@@ -100,7 +100,7 @@ export async function runProjectFinancials(args, apiInstance, flags, options, { 
         window: lower(options.timeframe),
         sectors: list(options.sectors),
         chain: options.chain,
-        orderBy: options.order === undefined ? undefined : String(options.order).toUpperCase(),
+        direction: options.direction === undefined ? undefined : String(options.direction).toUpperCase(),
         pagination: buildPagination(options),
       });
     case 'summary':

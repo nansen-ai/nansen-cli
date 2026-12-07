@@ -101,11 +101,11 @@ describe('project-financials request bodies', () => {
     expect(calls[0].body).toEqual({ project_ids: ['aave'] });
   });
 
-  it('ranking maps --timeframe to window and --order to upper-case order_by', async () => {
-    const { calls } = await run(pf('ranking', '--metric', 'revenue', '--timeframe', '30d', '--sectors', 'lending', '--order', 'asc', '--page', '2', '--limit', '10'));
+  it('ranking maps --timeframe to window and --direction to upper-case direction', async () => {
+    const { calls } = await run(pf('ranking', '--metric', 'revenue', '--timeframe', '30d', '--sectors', 'lending', '--direction', 'asc', '--page', '2', '--limit', '10'));
     expect(calls).toEqual([{
       endpoint: '/api/v1beta1/project-financials/ranking',
-      body: { metric: 'revenue', window: '30d', sectors: ['lending'], order_by: 'ASC', pagination: { page: 2, per_page: 10 } },
+      body: { metric: 'revenue', window: '30d', sectors: ['lending'], direction: 'ASC', pagination: { page: 2, per_page: 10 } },
     }]);
   });
 

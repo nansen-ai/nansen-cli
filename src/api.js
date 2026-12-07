@@ -1687,13 +1687,13 @@ export class NansenAPI {
   }
 
   async projectFinancialsRanking(params = {}) {
-    const { metric, window, sectors, chain, orderBy, pagination } = params;
+    const { metric, window, sectors, chain, direction, pagination } = params;
     return this.request('/api/v1beta1/project-financials/ranking', {
       metric,
       window,
       sectors,
       chain,
-      order_by: orderBy,
+      direction,
       pagination,
     });
   }
