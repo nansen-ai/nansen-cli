@@ -149,6 +149,36 @@ async function runCaptured(argv) {
   return { calls, result, exitCode, output: parsed };
 }
 
+describe('research historical-dex-trades ordering', () => {
+  const args = [
+    'research', 'historical-dex-trades', '--chain', 'ethereum', '--token', EVM,
+    '--from-date', '2026-11-01', '--to-date', '2026-11-02',
+  ];
+  const orderBy = (direction, field = 'value_usd') => JSON.stringify([{ field, direction }]);
+
+  it.each([
+    ['--order-by', orderBy('SIDEWAYS'), `--order-by direction must be asc or desc, got "SIDEWAYS" (e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]')`],
+    ['--sort', 'value_usd:sideways', '--sort direction must be asc or desc, got "sideways" (e.g. --sort value_usd:desc)'],
+    ['--order-by', orderBy('DESC', 42), `--order-by must be a JSON array of {"field", "direction"} objects, e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]'`],
+  ])('rejects %s %s before sending a request', async (flag, value, message) => {
+    const { calls, exitCode, output } = await runCaptured([...args, flag, value]);
+    expect(exitCode).toBe(1);
+    expect(output).toMatchObject({ success: false, code: 'INVALID_PARAMS', error: message });
+    expect(calls).toEqual([]);
+  });
+
+  it.each([['ASC', 'ASC'], ['DESC', 'DESC'], ['asc', 'ASC'], [' DeSc ', 'DESC'], ['', 'DESC'], ['  ', 'DESC']])(
+    'sends direction %j as %s for both input forms', async (value, direction) => {
+      for (const ordering of [['--order-by', orderBy(value)], ['--sort', `value_usd:${value}`]]) {
+        const { calls, output } = await runCaptured([...args, ...ordering]);
+        expect(output?.success).not.toBe(false);
+        expect(calls).toHaveLength(1);
+        expect(calls[0].body.order_by).toEqual([{ field: 'value_usd', direction }]);
+      }
+    },
+  );
+});
+
 // ============= Suggestions =============
 
 describe('similarity / closestMatch (difflib parity)', () => {

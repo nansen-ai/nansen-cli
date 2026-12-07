@@ -7,7 +7,7 @@
  */
 
 import { NansenError, CommandError, ErrorCode } from './api.js';
-import { normalizeFilterAddresses } from './input-validation.js';
+import { normalizeFilterAddresses, validateOrderByShape } from './input-validation.js';
 
 /**
  * The request `pagination` object for --page/--limit, or undefined when
@@ -34,34 +34,12 @@ export function buildPagination(options) {
   return pagination;
 }
 
-function normalizeSortDirection(rawDirection, field) {
-  const direction = typeof rawDirection === 'string' ? (rawDirection || 'desc').toUpperCase() : undefined;
-  if (direction !== 'ASC' && direction !== 'DESC') {
-    throw new NansenError(
-      `--sort direction must be asc or desc, got "${rawDirection}" (e.g. --sort ${field}:desc)`,
-      ErrorCode.INVALID_PARAMS,
-    );
-  }
-  return direction;
-}
-
 // Parse simple sort syntax: "field:direction" or "field" (defaults to DESC)
-export function parseSort(sortOption, orderByOption, { validateJsonDirections = false } = {}) {
+export function parseSort(sortOption, orderByOption) {
   // If --order-by is provided, use it (full JSON control)
   if (orderByOption) {
-    const isEntry = e => e !== null && typeof e === 'object' && !Array.isArray(e)
-      && typeof e.field === 'string' && e.field.trim() !== '';
-    if (!Array.isArray(orderByOption) || !orderByOption.every(isEntry)) {
-      throw new NansenError(
-        `--order-by must be a JSON array of {"field", "direction"} objects, e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]'`,
-        ErrorCode.INVALID_PARAMS,
-      );
-    }
-    return validateJsonDirections ? orderByOption.map(entry => {
-      if (!Object.hasOwn(entry, 'direction')) return entry;
-      const rawDirection = typeof entry.direction === 'string' ? entry.direction.trim() : `[${typeof entry.direction}]`;
-      return { ...entry, direction: normalizeSortDirection(rawDirection, entry.field.trim()) };
-    }) : orderByOption;
+    validateOrderByShape(orderByOption);
+    return orderByOption;
   }
   if (!sortOption) return undefined;
   if (typeof sortOption !== 'string') {
@@ -76,10 +54,17 @@ export function parseSort(sortOption, orderByOption, { validateJsonDirections = 
   }
   const field = parts[0].trim();
   const rawDirection = (parts[1] || '').trim();
+  const direction = (rawDirection || 'desc').toUpperCase();
   if (!field) {
     throw new NansenError('--sort needs a field name, e.g. --sort value_usd:desc', ErrorCode.INVALID_PARAMS);
   }
-  return [{ field, direction: normalizeSortDirection(rawDirection, field) }];
+  if (direction !== 'ASC' && direction !== 'DESC') {
+    throw new NansenError(
+      `--sort direction must be asc or desc, got "${rawDirection}" (e.g. --sort ${field}:desc)`,
+      ErrorCode.INVALID_PARAMS,
+    );
+  }
+  return [{ field, direction }];
 }
 
 /**
