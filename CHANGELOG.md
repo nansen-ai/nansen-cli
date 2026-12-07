@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.1
+
+### Patch Changes
+
+- [#905](https://github.com/nansen-ai/nansen-cli/pull/905) [`52b7879`](https://github.com/nansen-ai/nansen-cli/commit/52b787974c3ebeb734dd1073a9f6df199aaec3b9) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - `nansen research token indicators` accepts only the chains the Nansen API now serves for Nansen Score indicators: Ethereum, Solana, BNB (`bsc` works too), Base and Robinhood. Any other chain is rejected before a request is sent, so it costs no credits. `--help` and `nansen schema` list the five chains.
+
+- [#899](https://github.com/nansen-ai/nansen-cli/pull/899) [`2717b78`](https://github.com/nansen-ai/nansen-cli/commit/2717b7834e25a7031cc837264c517e63cf75ecb0) Thanks [@hulk-linus](https://github.com/apps/hulk-linus)! - `nansen trade` (swaps, cross-chain swaps and limit orders) and `nansen bridge` are deprecated and will be removed on January 12, 2027. These commands now print a notice on stderr, and their help says the same. `nansen perp` is not affected.
+
 ## 2.9.0
 
 ### Minor Changes
