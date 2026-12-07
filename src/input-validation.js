@@ -340,13 +340,24 @@ function chainErrors(path, leaf, option, value, endpoints, knownChains, given) {
 }
 
 /**
+ * True when a --chain/--chains option takes another data source's chain IDs
+ * (`chainNamespace` in the schema), such as project financials' chain IDs.
+ * Those are sent as given: no Nansen alias rewrite (bsc -> bnb) and no
+ * supported-chain check.
+ */
+export function isForeignChainOption(leaf, option) {
+  return typeof leaf?.options?.[option]?.chainNamespace === 'string';
+}
+
+/**
  * Rewrite --chain/--chains to canonical spellings, as the API would. --chains
  * becomes an array (the request field is a list), whether it was given as
  * "a,b", repeated, or as a JSON array.
  */
-function normalizeChainOptions(options, names) {
+function normalizeChainOptions(options, names, leaf) {
   for (const [raw, canonical] of names) {
     if (canonical !== 'chain' && canonical !== 'chains') continue;
+    if (isForeignChainOption(leaf, canonical)) continue;
     const value = options[raw];
     if (canonical === 'chains' && (Array.isArray(value) || (typeof value === 'string' && value.trim() !== ''))) {
       options[raw] = splitList(value).map(canonicalChain);
@@ -371,7 +382,9 @@ function valueErrors(name, spec, value) {
   if (Array.isArray(value) && !spec.repeatable) {
     return [fieldError(field, 'invalid_field_value', `Option '${field}' may only be given once`)];
   }
-  const values = Array.isArray(value) ? value : [value];
+  // A list option is checked item by item: `--metrics fees,revenue` is two
+  // values, each of which must be in the enum.
+  const values = spec.repeatable ? splitList(value) : (Array.isArray(value) ? value : [value]);
   const errors = [];
   for (const item of values) {
     // parseArgs turns JSON-looking values into objects. Only JSON options
@@ -588,12 +601,13 @@ export function validateResearchInput(resolved, { flags = {}, options = {}, endp
   const knownChains = new Set(chains);
   for (const option of ['chain', 'chains']) {
     if (!given.has(option) || isBlank(given.get(option))) continue;
+    if (isForeignChainOption(leaf, option)) continue;
     errors.push(...chainErrors(path, leaf, option, given.get(option), endpoints, knownChains, given));
   }
 
   if (errors.length) throw validationError(errors);
   canonicalizeOptionNames(options, flags, names);
-  normalizeChainOptions(options, names);
+  normalizeChainOptions(options, names, leaf);
   if (given.has('order-by')) options['order-by'] = normalizeResearchOrderBy(given.get('order-by'));
 }
 

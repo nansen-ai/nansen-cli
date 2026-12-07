@@ -443,7 +443,7 @@ describe('buildResearchCommands handler', () => {
 
   it('exports historical and direct subcommands', () => {
     expect(RESEARCH_HISTORICAL_SUBCOMMANDS.size).toBe(12);
-    expect(RESEARCH_SUBCOMMANDS.size).toBe(19);
+    expect(RESEARCH_SUBCOMMANDS.size).toBe(20);
   });
 
   it('dispatches chain-rank', async () => {

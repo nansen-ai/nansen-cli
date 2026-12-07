@@ -661,6 +661,22 @@ export function isUsageError(errorData, { pretty, table, csv, stream, isTTY }) {
   return !!isTTY;
 }
 
+/**
+ * Data-source credit for a response that carries an `attribution` object
+ * ({ source, url }, as the project financials routes return). The JSON
+ * envelope keeps it; table, CSV, NDJSON and a --fields list without
+ * `attribution` drop it, so name the source on stderr instead. Null when
+ * nothing is dropped or there is no attribution.
+ */
+export function attributionNote(result, { fields, table, csv, stream } = {}) {
+  const attribution = result && typeof result === 'object' && !Array.isArray(result) ? result.attribution : undefined;
+  if (!attribution || typeof attribution !== 'object' || typeof attribution.source !== 'string' || !attribution.source.trim()) return null;
+  const dropped = table || csv || stream || (fields && !fields.some(field => field === 'attribution' || field.startsWith('attribution.')));
+  if (!dropped) return null;
+  const url = typeof attribution.url === 'string' && attribution.url.trim() ? ` (${attribution.url.trim()})` : '';
+  return `Data: ${attribution.source.trim()}${url}`;
+}
+
 // Format error data (returns object, does not exit)
 export function formatError(error) {
   const details = error.details ?? error.data ?? null;
@@ -3150,6 +3166,8 @@ export async function runCLI(rawArgs, deps = {}) {
     // Apply field filtering if --fields is specified. A name that matches
     // nothing is an error, not an empty success (API-1081).
     const fields = parseFields(options.fields);
+    const credit = attributionNote(result, { fields, table, csv, stream });
+    if (credit) errorOutput(credit);
     if (fields) {
       validateFieldSelection(result, fields, {
         path: researchCommand?.path ?? `nansen ${fullCommand}`,

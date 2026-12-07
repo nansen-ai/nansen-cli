@@ -1330,6 +1330,39 @@
         "tron"
       ]
     },
+    "/api/v1beta1/project-financials/projects": {
+      "fields": [
+        "has_metrics",
+        "pagination",
+        "project_ids",
+        "search",
+        "sectors"
+      ]
+    },
+    "/api/v1beta1/project-financials/ranking": {
+      "fields": [
+        "chain",
+        "metric",
+        "order_by",
+        "pagination",
+        "sectors",
+        "window"
+      ]
+    },
+    "/api/v1beta1/project-financials/summary": {
+      "fields": [
+        "project_ids"
+      ]
+    },
+    "/api/v1beta1/project-financials/timeseries": {
+      "fields": [
+        "date",
+        "group_by",
+        "interval",
+        "metrics",
+        "project_ids"
+      ]
+    },
     "/api/v1beta1/tgm/historical-token-ohlcv": {
       "fields": [
         "apply_blacklist_filter",

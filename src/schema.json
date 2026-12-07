@@ -2122,6 +2122,240 @@
           },
           "description": "Perpetual futures analytics"
         },
+        "project-financials": {
+          "description": "Project revenue, fees and other financials. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+          "subcommands": {
+            "projects": {
+              "endpoint": "/api/v1beta1/project-financials/projects",
+              "description": "List projects with financial data: sectors, chains, available metrics and date range. Sorted by project ID. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+              "options": {
+                "projects": {
+                  "type": "string",
+                  "repeatable": true,
+                  "aliases": [
+                    "project-ids"
+                  ],
+                  "description": "Project IDs, comma-separated or repeated (e.g. aave,hyperliquid), up to 100; sent as project_ids. Look IDs up with: nansen research project-financials projects --search <text>"
+                },
+                "sectors": {
+                  "type": "string",
+                  "repeatable": true,
+                  "description": "Only projects in any of these sectors (e.g. Lending), comma-separated or repeated; case-insensitive exact match"
+                },
+                "search": {
+                  "type": "string",
+                  "description": "Only projects whose name or ID contains this text; case-insensitive"
+                },
+                "has-metrics": {
+                  "type": "string",
+                  "repeatable": true,
+                  "enum": [
+                    "fees",
+                    "fees_supply_side",
+                    "revenue",
+                    "expenses",
+                    "cost_of_revenue",
+                    "operating_expenses",
+                    "token_incentives",
+                    "earnings",
+                    "buybacks",
+                    "tvl",
+                    "treasury"
+                  ],
+                  "description": "Only projects with data for all of these metrics, comma-separated or repeated"
+                }
+              },
+              "returns": [
+                "project_id",
+                "project_name",
+                "sectors",
+                "chains",
+                "available_metrics",
+                "first_date",
+                "last_date",
+                "nansen_entity",
+                "pagination",
+                "attribution"
+              ],
+              "examples": [
+                "nansen research project-financials projects --search aave",
+                "nansen research project-financials projects --sectors lending --has-metrics revenue,treasury --limit 50"
+              ]
+            },
+            "timeseries": {
+              "endpoint": "/api/v1beta1/project-financials/timeseries",
+              "description": "Daily, weekly or monthly financial metrics for up to 10 projects, oldest first. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+              "options": {
+                "projects": {
+                  "type": "string",
+                  "repeatable": true,
+                  "aliases": [
+                    "project-ids"
+                  ],
+                  "required": true,
+                  "description": "Project IDs, comma-separated or repeated (e.g. aave,hyperliquid), up to 10; sent as project_ids. Look IDs up with: nansen research project-financials projects --search <text>"
+                },
+                "metrics": {
+                  "type": "string",
+                  "repeatable": true,
+                  "enum": [
+                    "fees",
+                    "fees_supply_side",
+                    "revenue",
+                    "expenses",
+                    "cost_of_revenue",
+                    "operating_expenses",
+                    "token_incentives",
+                    "earnings",
+                    "buybacks",
+                    "tvl",
+                    "treasury"
+                  ],
+                  "description": "Metrics to return, comma-separated or repeated (API default: fees,revenue)"
+                },
+                "from-date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Start date (YYYY-MM-DD, UTC); sent as date.from. API default: the last 30 days for day, the last 12 weeks or months for week or month"
+                },
+                "to-date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "End date (YYYY-MM-DD, UTC); sent as date.to"
+                },
+                "group-by": {
+                  "type": "string",
+                  "enum": [
+                    "project",
+                    "chain"
+                  ],
+                  "description": "project sums all chains per period; chain returns one row per chain (API default: project)"
+                },
+                "interval": {
+                  "type": "string",
+                  "enum": [
+                    "day",
+                    "week",
+                    "month"
+                  ],
+                  "description": "Period per row: day, week (from Monday, UTC) or month (API default: day). Weeks and months sum flow metrics; tvl and treasury take the latest day"
+                }
+              },
+              "pagination": false,
+              "returns": [
+                "date",
+                "project_id",
+                "project_name",
+                "chain",
+                "metrics",
+                "period_end",
+                "partial",
+                "attribution"
+              ],
+              "examples": [
+                "nansen research project-financials timeseries --projects aave,hyperliquid --metrics fees,revenue --interval week",
+                "nansen research project-financials timeseries --projects aave --group-by chain --from-date 2026-01-01 --to-date 2026-03-31"
+              ]
+            },
+            "ranking": {
+              "endpoint": "/api/v1beta1/project-financials/ranking",
+              "description": "Rank projects by one financial metric summed over a trailing window ending on the latest complete day. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+              "options": {
+                "metric": {
+                  "type": "string",
+                  "required": true,
+                  "enum": [
+                    "fees",
+                    "revenue",
+                    "expenses",
+                    "token_incentives",
+                    "earnings"
+                  ],
+                  "description": "Metric to rank by, summed over the window"
+                },
+                "timeframe": {
+                  "type": "string",
+                  "aliases": [
+                    "window"
+                  ],
+                  "enum": [
+                    "24h",
+                    "7d",
+                    "30d",
+                    "90d",
+                    "365d"
+                  ],
+                  "description": "Window length; 24h is the latest complete day (API default: 7d); sent as window"
+                },
+                "sectors": {
+                  "type": "string",
+                  "repeatable": true,
+                  "description": "Only projects in any of these sectors (e.g. Lending), comma-separated or repeated; case-insensitive exact match"
+                },
+                "chain": {
+                  "type": "string",
+                  "chainNamespace": "project-financials",
+                  "description": "Rank by this chain's amounts only, using the chain IDs the projects command returns (not Nansen chain names); omit to rank by project totals"
+                },
+                "order": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "description": "desc ranks the largest value first, asc the smallest (API default: desc); sent as order_by"
+                }
+              },
+              "returns": [
+                "rank",
+                "project_id",
+                "project_name",
+                "sectors",
+                "value",
+                "previous_value",
+                "pct_change",
+                "window_end_date",
+                "pagination",
+                "attribution"
+              ],
+              "examples": [
+                "nansen research project-financials ranking --metric revenue --timeframe 30d --limit 10",
+                "nansen research project-financials ranking --metric fees --sectors lending --order asc"
+              ]
+            },
+            "summary": {
+              "endpoint": "/api/v1beta1/project-financials/summary",
+              "description": "Financial summary of up to 10 projects: coverage, latest day, 7/30/90/365-day totals with growth and ratios, revenue extremes and treasury runway. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+              "options": {
+                "projects": {
+                  "type": "string",
+                  "repeatable": true,
+                  "aliases": [
+                    "project-ids"
+                  ],
+                  "required": true,
+                  "description": "Project IDs, comma-separated or repeated (e.g. aave,hyperliquid), up to 10; sent as project_ids. Look IDs up with: nansen research project-financials projects --search <text>"
+                }
+              },
+              "pagination": false,
+              "returns": [
+                "project_id",
+                "project_name",
+                "coverage",
+                "latest_day",
+                "windows",
+                "revenue_extremes",
+                "treasury",
+                "not_found_project_ids",
+                "as_of_date",
+                "attribution"
+              ],
+              "examples": [
+                "nansen research project-financials summary --projects aave,hyperliquid"
+              ]
+            }
+          }
+        },
         "chain-rank": {
           "endpoint": "/api/v1/chains/chain-rank",
           "description": "Rank chains by growth metrics",
