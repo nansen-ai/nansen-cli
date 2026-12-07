@@ -2320,7 +2320,7 @@
               ],
               "examples": [
                 "nansen research project-financials ranking --metric revenue --timeframe 30d --limit 10",
-                "nansen research project-financials ranking --metric fees --sectors lending --order asc"
+                "nansen research project-financials ranking --metric fees --sectors lending --direction asc"
               ]
             },
             "summary": {
