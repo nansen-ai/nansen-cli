@@ -63,5 +63,6 @@ nansen research token flow-intelligence --token $TOKEN --chain $CHAIN
 Screener timeframes: `5m`, `10m`, `1h`, `6h`, `24h`, `7d`, `30d`
 
 Indicators: score is "bullish"/"bearish"/"neutral". signal_percentile > 70 = historically significant. Some tokens return empty indicators — not an error.
+Indicators cover Ethereum, Solana, BNB, Base and Robinhood only. For a token on another chain, skip indicators: the CLI rejects the chain before any request.
 
 Flow intelligence is credit-heavy. Use it to confirm SM conviction on tokens that already look promising from screener + indicators, not as a first pass on every token.

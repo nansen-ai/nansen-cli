@@ -1043,29 +1043,11 @@
       ],
       "chainField": "chain",
       "chains": [
-        "arbitrum",
-        "arc",
-        "avalanche",
         "base",
         "bnb",
         "ethereum",
-        "hyperevm",
-        "hyperliquid",
-        "injective",
-        "iotaevm",
-        "linea",
-        "mantle",
-        "mantra",
-        "monad",
-        "near",
-        "optimism",
-        "polygon",
         "robinhood",
-        "sei",
-        "solana",
-        "starknet",
-        "sui",
-        "tron"
+        "solana"
       ]
     },
     "/api/v1/tgm/jup-dca": {
