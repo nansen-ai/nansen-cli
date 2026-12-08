@@ -2163,6 +2163,10 @@
                     "treasury"
                   ],
                   "description": "Only projects with data for all of these metrics, comma-separated or repeated"
+                },
+                "include-projects-without-data": {
+                  "type": "boolean",
+                  "description": "Also list projects with no financial data yet (empty available_metrics and chains, null dates); the API leaves them out by default; sent as include_projects_without_data"
                 }
               },
               "returns": [

@@ -1333,6 +1333,7 @@
     "/api/v1beta1/project-financials/projects": {
       "fields": [
         "has_metrics",
+        "include_projects_without_data",
         "pagination",
         "project_ids",
         "search",

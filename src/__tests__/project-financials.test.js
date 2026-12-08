@@ -82,6 +82,14 @@ describe('project-financials request bodies', () => {
     expect(calls).toEqual([{ endpoint: '/api/v1beta1/project-financials/projects', body: {} }]);
   });
 
+  it('projects sends include_projects_without_data only when --include-projects-without-data is given', async () => {
+    expect((await run(pf('projects', '--include-projects-without-data'))).calls[0].body)
+      .toEqual({ include_projects_without_data: true });
+    expect((await run(pf('projects', '--include-projects-without-data', 'false'))).calls[0].body)
+      .toEqual({ include_projects_without_data: false });
+    expect((await run(pf('projects', '--search', 'aave'))).calls[0].body).not.toHaveProperty('include_projects_without_data');
+  });
+
   it('timeseries maps --projects, --metrics, the dates, --group-by and --interval', async () => {
     const { calls } = await run(pf('timeseries', '--projects', 'aave,hyperliquid', '--metrics', 'fees,tvl', '--from-date', '2026-01-01', '--to-date', '2026-03-31', '--group-by', 'chain', '--interval', 'week'));
     expect(calls).toEqual([{

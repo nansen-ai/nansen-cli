@@ -54,6 +54,14 @@ function lower(value) {
   return Array.isArray(value) ? value.map(item => item.toLowerCase()) : String(value).toLowerCase();
 }
 
+// A boolean option arrives as a bare flag (`--x`) or with a value (`--x false`);
+// the validator has already rejected anything but true/false/1/0.
+function bool(options, flags, key) {
+  const value = options[key] ?? flags[key];
+  if (value === undefined) return undefined;
+  return value === true || ['true', '1'].includes(String(value).toLowerCase());
+}
+
 function dateRange(options) {
   const from = options['from-date'];
   const to = options['to-date'];
@@ -84,6 +92,7 @@ export async function runProjectFinancials(args, apiInstance, flags, options, { 
         sectors: list(options.sectors),
         search: options.search,
         hasMetrics: lower(list(options['has-metrics'])),
+        includeProjectsWithoutData: bool(options, flags, 'include-projects-without-data'),
         pagination: buildPagination(options),
       });
     case 'timeseries':

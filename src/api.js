@@ -1665,12 +1665,13 @@ export class NansenAPI {
   // dropped from the JSON body, so the API's defaults apply.
 
   async projectFinancialsProjects(params = {}) {
-    const { projectIds, sectors, search, hasMetrics, pagination } = params;
+    const { projectIds, sectors, search, hasMetrics, includeProjectsWithoutData, pagination } = params;
     return this.request('/api/v1beta1/project-financials/projects', {
       project_ids: projectIds,
       sectors,
       search,
       has_metrics: hasMetrics,
+      include_projects_without_data: includeProjectsWithoutData,
       pagination,
     });
   }
