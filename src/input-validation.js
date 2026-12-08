@@ -487,6 +487,35 @@ export function validateDeclaredOptions({ path, leaf, positional = [] }, { flags
   if (errors.length) throw validationError(errors);
 }
 
+// Shared with the legacy list-query parser so both keep the same shape error.
+export function validateOrderByShape(orderBy) {
+  const isEntry = e => e !== null && typeof e === 'object' && !Array.isArray(e)
+    && typeof e.field === 'string' && e.field.trim() !== '';
+  if (!Array.isArray(orderBy) || !orderBy.every(isEntry)) {
+    throw new NansenError(
+      `--order-by must be a JSON array of {"field", "direction"} objects, e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]'`,
+      ErrorCode.INVALID_PARAMS,
+    );
+  }
+}
+
+function normalizeResearchOrderBy(orderBy) {
+  validateOrderByShape(orderBy);
+  return orderBy.map(entry => {
+    if (!Object.hasOwn(entry, 'direction')) return entry;
+    const raw = typeof entry.direction === 'string' ? entry.direction.trim() : `[${typeof entry.direction}]`;
+    // Match --sort's default for explicit empty or whitespace-only directions.
+    const direction = (raw || 'desc').toUpperCase();
+    if (direction !== 'ASC' && direction !== 'DESC') {
+      throw new NansenError(
+        `--order-by direction must be asc or desc, got "${raw}" (e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]')`,
+        ErrorCode.INVALID_PARAMS,
+      );
+    }
+    return { ...entry, direction };
+  });
+}
+
 /**
  * Check a research command's options before it runs. Throws one NansenError
  * listing every problem (see validationError). On success it renames aliases
@@ -565,6 +594,7 @@ export function validateResearchInput(resolved, { flags = {}, options = {}, endp
   if (errors.length) throw validationError(errors);
   canonicalizeOptionNames(options, flags, names);
   normalizeChainOptions(options, names);
+  if (given.has('order-by')) options['order-by'] = normalizeResearchOrderBy(given.get('order-by'));
 }
 
 /**

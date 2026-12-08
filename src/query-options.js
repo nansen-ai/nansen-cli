@@ -7,7 +7,7 @@
  */
 
 import { NansenError, CommandError, ErrorCode } from './api.js';
-import { normalizeFilterAddresses } from './input-validation.js';
+import { normalizeFilterAddresses, validateOrderByShape } from './input-validation.js';
 
 /**
  * The request `pagination` object for --page/--limit, or undefined when
@@ -38,14 +38,7 @@ export function buildPagination(options) {
 export function parseSort(sortOption, orderByOption) {
   // If --order-by is provided, use it (full JSON control)
   if (orderByOption) {
-    const isEntry = e => e !== null && typeof e === 'object' && !Array.isArray(e)
-      && typeof e.field === 'string' && e.field.trim() !== '';
-    if (!Array.isArray(orderByOption) || !orderByOption.every(isEntry)) {
-      throw new NansenError(
-        `--order-by must be a JSON array of {"field", "direction"} objects, e.g. --order-by '[{"field":"value_usd","direction":"DESC"}]'`,
-        ErrorCode.INVALID_PARAMS,
-      );
-    }
+    validateOrderByShape(orderByOption);
     return orderByOption;
   }
   if (!sortOption) return undefined;
