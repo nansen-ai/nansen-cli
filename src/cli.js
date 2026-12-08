@@ -17,7 +17,7 @@ import { buildFeedbackCommands, feedbackErrorText } from './commands/feedback.js
 import { buildAgentCommands } from './commands/agent.js';
 import { buildMcpCommands } from './commands/mcp.js';
 import { buildCompletionCommands } from './commands/completion.js';
-import { buildResearchCommands, RESEARCH_HISTORICAL_SUBCOMMANDS, RESEARCH_SUBCOMMANDS } from './commands/research.js';
+import { buildResearchCommands, RESEARCH_HISTORICAL_SUBCOMMANDS, RESEARCH_SUBCOMMAND_GROUPS, RESEARCH_SUBCOMMANDS } from './commands/research.js';
 import { buildPagination, parseSort, parseCsvOption, rejectBlankOption, parseFiltersOption, withDateRangeMeta } from './query-options.js';
 import { resolveResearchCommand, validateResearchInput, validateDeclaredOptions, supportedChains, UNAVAILABLE_COMMANDS, SUBCOMMAND_ALIASES, validateOutputOptions, validateFieldSelection, unknownCommandError, normalizeFilterAddresses } from './input-validation.js';
 import { enableAutoPagination, DEFAULT_MAX_PAGES, MAX_PAGES_LIMIT, locateRows } from './auto-paginate.js';
@@ -2371,8 +2371,8 @@ export function buildCommands(deps = {}) {
     const rawCategory = args[0];
     if (!rawCategory || rawCategory === 'help') {
       return {
-        categories: [...RESEARCH_CATEGORIES],
-        subcommands: [...RESEARCH_SUBCOMMANDS],
+        categories: [...RESEARCH_CATEGORIES, ...RESEARCH_SUBCOMMAND_GROUPS],
+        subcommands: [...RESEARCH_SUBCOMMANDS].filter(name => !RESEARCH_SUBCOMMAND_GROUPS.has(name)),
         historical: [...RESEARCH_HISTORICAL_SUBCOMMANDS],
         aliases: RESEARCH_CATEGORY_ALIASES,
         description: 'Research and analytics commands',

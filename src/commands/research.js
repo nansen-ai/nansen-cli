@@ -25,6 +25,10 @@ const SUBCOMMANDS = [
 ];
 
 export const RESEARCH_HISTORICAL_SUBCOMMANDS = new Set(SUBCOMMANDS);
+// Research commands that group their own subcommands (`research project-financials
+// ranking`). They route through this module like the other subcommands, but
+// `nansen research` lists them under `categories`, next to `token` or `profiler`.
+export const RESEARCH_SUBCOMMAND_GROUPS = new Set(['project-financials']);
 export const RESEARCH_SUBCOMMANDS = new Set(['chain-rank', 'token-sectors', 'address-premium-labels', 'smart-money-pnl-leaderboard', 'position-intelligence', 'perp-pnl-summary', 'transaction-with-token-transfer-lookup', 'project-financials', ...SUBCOMMANDS]);
 
 const CHAIN_RANK_TIMEFRAMES = new Set([7, 30, 365]);
