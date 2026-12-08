@@ -2127,7 +2127,7 @@
           "subcommands": {
             "projects": {
               "endpoint": "/api/v1beta1/project-financials/projects",
-              "description": "List projects with financial data: sectors, chains, available metrics and date range. Sorted by project ID. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
+              "description": "List projects with financial data: sectors, chains, available metrics and date range. Sorted by project ID, or by best match with --search. Beta (v1beta1): subject to change without notice. Data: Token Terminal (https://tokenterminal.com)",
               "options": {
                 "projects": {
                   "type": "string",
@@ -2144,7 +2144,7 @@
                 },
                 "search": {
                   "type": "string",
-                  "description": "Only projects whose name or ID contains this text; case-insensitive"
+                  "description": "Only projects whose name or ID contains this text, at least 2 characters; case-insensitive. Sorts by best match: exact name or ID, then name or ID prefix, then any other match, each by highest revenue over the last 30 days"
                 },
                 "has-metrics": {
                   "type": "string",
