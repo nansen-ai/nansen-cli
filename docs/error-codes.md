@@ -147,6 +147,7 @@ A connection failure is `NETWORK_ERROR` and never `UNAUTHORIZED`: the CLI could 
 | `SHOW_FAILED` | The wallet could not be shown. | No |
 | `SEND_FAILED` | A native transfer failed. | No |
 | `PRIVY_ERROR` | The Privy wallet service returned an error. | No |
+| `WALLETCONNECT_ERROR` | The WalletConnect signing step failed — the request was rejected, timed out, or the reply was unreadable. Reconnect with `walletconnect connect` if the session dropped. | No |
 
 ### Trading, quotes and simulation
 

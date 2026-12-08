@@ -105,6 +105,26 @@ export async function getWalletConnectAddress(chainType, chainId) {
 }
 
 /**
+ * Sign EIP-712 typed data via WalletConnect (eth_signTypedData_v4).
+ *
+ * Signature-only: the wallet never broadcasts, so unlike the send paths there
+ * is no ambiguous-handoff window — a rejection or timeout means the caller
+ * cannot go on to submit anything.
+ *
+ * @param {object} typedData - EIP-712 typed data ({ types, primaryType, domain, message })
+ * @param {number} [timeoutMs=120000] - Timeout for user approval
+ * @returns {string} 65-byte `0x`-prefixed signature
+ */
+export async function signTypedDataViaWalletConnect(typedData, timeoutMs = 120000) {
+  const output = await wcExec('walletconnect', ['sign-typed-data', JSON.stringify(typedData)], timeoutMs);
+  const result = parseWcJson(output);
+  if (typeof result?.signature !== 'string' || result.signature.length === 0) {
+    throw new Error('walletconnect sign-typed-data returned no signature');
+  }
+  return result.signature;
+}
+
+/**
  * Run a wallet send and mark anything that goes wrong as an ambiguous handoff.
  *
  * Once the wallet has been asked to send, no failure here proves the

@@ -27,6 +27,7 @@ import { submitExchange } from './hl-client.js';
 import { hlApiUrl, hlNetwork } from './hl-env.js';
 import { trackPerpOrderCompleted } from './telemetry.js';
 import { resolveEvmWallet, resolvePrivateKey } from './wallet-signing.js';
+import { getWalletConnectAddress, signTypedDataViaWalletConnect } from './walletconnect-trading.js';
 import { hashTypedData } from './x402-evm.js';
 
 // ── EIP-712 signing ──────────────────────────────────────────────────
@@ -208,8 +209,29 @@ function hlNonce() {
 
 // Resolution and key handling are shared with bridge.js (wallet-signing.js), so
 // a fix to either can't land on one money path and miss the other.
-function resolveWalletAddress(walletName) {
+async function resolveWalletAddress(walletName) {
+  if (WALLETCONNECT_NAMES.has(String(walletName ?? '').trim().toLowerCase())) {
+    return resolveWalletConnectWallet();
+  }
   return resolveEvmWallet(walletName, 'Hyperliquid perp trading');
+}
+
+// --wallet accepts "walletconnect"/"wc", mirroring trade execute.
+const WALLETCONNECT_NAMES = new Set(['wc', 'walletconnect']);
+
+// The connected WalletConnect wallet stands in for a stored wallet: its address
+// comes from the live session (`walletconnect whoami`), not the wallet store.
+// HL actions are signed off-chain (EIP-712, domain chainId 1337), so no session
+// chain approval is matched — only the account matters.
+async function resolveWalletConnectWallet() {
+  const address = await getWalletConnectAddress('evm');
+  if (!address) {
+    throw new CommandError(
+      'No WalletConnect session found. Run: walletconnect connect',
+      'NO_WALLET',
+    );
+  }
+  return { name: 'walletconnect', address, provider: 'walletconnect', privyWalletIds: null };
 }
 
 // ── Screening (Chunk 4) ──────────────────────────────────────────────
@@ -278,7 +300,24 @@ export async function screenOrThrow(apiInstance, addresses) {
 // Sign an EIP-712 payload with the local wallet key or via Privy. Returns the
 // {r,s,v} object submitExchange expects. Works for both L1 (phantom-agent) and
 // user-signed payloads — the field list comes from the payload's own types.
-async function signHlAction(eip712, { privateKeyHex, privyClient, privyWalletId, log }) {
+async function signHlAction(eip712, { privateKeyHex, privyClient, privyWalletId, walletconnect, log }) {
+  if (walletconnect) {
+    log('  Signing via WalletConnect...');
+    let sig;
+    try {
+      sig = await signTypedDataViaWalletConnect(eip712);
+    } catch (err) {
+      throw new CommandError(
+        `WalletConnect signing failed (the request may have been rejected or timed out): ${err.message}`,
+        'WALLETCONNECT_ERROR',
+      );
+    }
+    return {
+      r: '0x' + sig.slice(2, 66),
+      s: '0x' + sig.slice(66, 130),
+      v: parseInt(sig.slice(130, 132), 16),
+    };
+  }
   if (privyClient && privyWalletId) {
     log('  Signing via Privy...');
     const result = await privyClient.ethSignTypedDataV4(privyWalletId, eip712);
@@ -644,8 +683,13 @@ async function resolveSigningCtx(wallet, log) {
     privateKeyHex: null,
     privyClient: null,
     privyWalletId: null,
+    walletconnect: false,
     log,
   };
+  if (wallet.provider === 'walletconnect') {
+    ctx.walletconnect = true;
+    return ctx;
+  }
   if (wallet.provider === 'privy') {
     const { PrivyClient, assertPrivyWalletAddress } = await import('./privy.js');
     ctx.privyClient = new PrivyClient(process.env.PRIVY_APP_ID, process.env.PRIVY_APP_SECRET);
@@ -927,7 +971,8 @@ OPTIONS:
   --slippage      Slippage for market orders (default 0.03 = 3%)
   --take-profit   Take-profit trigger price
   --stop-loss     Stop-loss trigger price
-  --wallet        Wallet name
+  --wallet        Wallet name, or "walletconnect"/"wc" to sign via the
+                  connected WalletConnect wallet (run: walletconnect connect)
   --dry-run       Validate and print the order plan; sign and send nothing
   --yes, -y       Skip the confirmation prompt (same as NANSEN_YES=1)`, 'MISSING_PARAM');
       }
@@ -957,7 +1002,7 @@ OPTIONS:
       const assetMeta = await fetchAssetMeta(apiInstance, coin);
       warnImpreciseValue(coin, assetMeta?.szDecimals, { sizeRaw: options.size, priceRaw: options.price }, warn);
 
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
       let ctx = await signingCtxBeforeGate(wallet, guard, log);
 
       const { assetId, szDecimals } = requireAsset(assetMeta, coin);
@@ -1057,7 +1102,7 @@ OPTIONS:
       const guard = resolveExecuteGuard(flags, { env, isTTY });
 
       const assetMeta = await fetchAssetMeta(apiInstance, coin);
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
       let ctx = await signingCtxBeforeGate(wallet, guard, log);
       const { assetId } = requireAsset(assetMeta, coin);
 
@@ -1127,7 +1172,7 @@ OPTIONS:
       const assetMeta = await fetchAssetMeta(apiInstance, coin);
       warnImpreciseValue(coin, assetMeta?.szDecimals, { sizeRaw: options.size }, warn);
 
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
 
       // Validate the close direction against the open position so a wrong --side
       // fails fast with a clear message instead of the backend's opaque "reduce
@@ -1244,7 +1289,7 @@ OPTIONS:
       }
 
       const isCross = marginType === 'cross';
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
       let ctx = await signingCtxBeforeGate(wallet, guard, log);
       const { assetId } = requireAsset(assetMeta, coin);
 
@@ -1310,7 +1355,7 @@ OPTIONS:
       // otherwise a dry run previews a transfer the real run refuses.
       assertPerpNetworkSupported();
 
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
       let ctx = await signingCtxBeforeGate(wallet, guard, log);
 
       const proceed = await guardPerpAction(apiInstance, {
@@ -1346,7 +1391,7 @@ OPTIONS:
       // command lets a client approve up front. No-op when already approved.
       const walletName = scalar(options.wallet, 'wallet');
       const guard = resolveExecuteGuard(flags, { env, isTTY });
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
       let ctx = await signingCtxBeforeGate(wallet, guard, log);
 
       const builderStatus = await fetchBuilderFee(apiInstance, wallet.address);
@@ -1378,7 +1423,7 @@ OPTIONS:
 
     'positions': async (args, apiInstance, flags, options) => {
       const walletName = scalar(options.wallet, 'wallet');
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
 
       const result = await perpRead(apiInstance, 'positions', { wallet_address: wallet.address });
       const positions = result.positions || [];
@@ -1400,7 +1445,7 @@ OPTIONS:
 
     'orders': async (args, apiInstance, flags, options) => {
       const walletName = scalar(options.wallet, 'wallet');
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
 
       const result = await perpRead(apiInstance, 'orders', { wallet_address: wallet.address });
       const orders = result.orders || [];
@@ -1420,7 +1465,7 @@ OPTIONS:
 
     'account': async (args, apiInstance, flags, options) => {
       const walletName = scalar(options.wallet, 'wallet');
-      const wallet = resolveWalletAddress(walletName);
+      const wallet = await resolveWalletAddress(walletName);
 
       const result = await perpRead(apiInstance, 'account', { wallet_address: wallet.address });
       const ms = result.marginSummary || {};

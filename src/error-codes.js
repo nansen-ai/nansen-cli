@@ -131,6 +131,7 @@ export const ERROR_CODES = {
   SHOW_FAILED: { group: 'wallet', description: 'The wallet could not be shown.' },
   SEND_FAILED: { group: 'wallet', description: 'A native transfer failed.' },
   PRIVY_ERROR: { group: 'wallet', description: 'The Privy wallet service returned an error.' },
+  WALLETCONNECT_ERROR: { group: 'wallet', description: 'The WalletConnect signing step failed — the request was rejected, timed out, or the reply was unreadable. Reconnect with `walletconnect connect` if the session dropped.' },
 
   // ── Trading, quotes and simulation ──
   NO_QUOTES: { group: 'trade', description: 'No aggregator returned a quote.' },

@@ -244,7 +244,7 @@
             },
             "wallet": {
               "type": "string",
-              "description": "Wallet name (defaults to the configured default wallet)"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -281,7 +281,7 @@
             },
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -338,7 +338,7 @@
             },
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -384,7 +384,7 @@
             },
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -422,7 +422,7 @@
             },
             "wallet": {
               "type": "string",
-              "description": "Wallet name (defaults to the configured default wallet)"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -447,7 +447,7 @@
           "options": {
             "wallet": {
               "type": "string",
-              "description": "Wallet name (defaults to the configured default wallet)"
+              "description": "Wallet name (defaults to the configured default wallet). Use \"walletconnect\" or \"wc\" to sign via the connected WalletConnect session (run: walletconnect connect)."
             },
             "dry-run": {
               "type": "boolean",
@@ -468,7 +468,7 @@
           "options": {
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name; \"walletconnect\" or \"wc\" uses the connected WalletConnect session."
             }
           }
         },
@@ -478,7 +478,7 @@
           "options": {
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name; \"walletconnect\" or \"wc\" uses the connected WalletConnect session."
             }
           }
         },
@@ -488,7 +488,7 @@
           "options": {
             "wallet": {
               "type": "string",
-              "description": "Wallet name"
+              "description": "Wallet name; \"walletconnect\" or \"wc\" uses the connected WalletConnect session."
             }
           }
         },
@@ -3811,7 +3811,7 @@
             "name": {
               "type": "string",
               "default": "default",
-              "description": "Wallet name"
+              "description": "Wallet name; \"walletconnect\" or \"wc\" uses the connected WalletConnect session."
             },
             "provider": {
               "type": "string",
@@ -3852,7 +3852,7 @@
           "description": "Show wallet details",
           "options": {
             "name": {
-              "description": "Wallet name"
+              "description": "Wallet name; \"walletconnect\" or \"wc\" uses the connected WalletConnect session."
             }
           },
           "returns": [
