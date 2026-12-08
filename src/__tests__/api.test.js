@@ -2467,6 +2467,37 @@ describe('NansenAPI', () => {
       expect(thrownError.message).toContain('not supported for this token/chain');
     });
 
+    it('keeps a project financials 422 valid_chains list in the error details', async () => {
+      if (LIVE_TEST) return;
+
+      const validChains = ['all', 'arbitrum', 'base', 'bnb', 'ethereum', 'fantom', 'solana'];
+      const errorResponse = {
+        ok: false,
+        status: 422,
+        headers: new Map(),
+        json: async () => ({
+          status: 422,
+          error: 'Unprocessable Entity',
+          message: "Unknown chain 'nonsense'. Use a chain from the projects endpoint's chains, e.g. ethereum, bnb, solana, base, arbitrum. All in valid_chains.",
+          valid_chains: validChains,
+        })
+      };
+      errorResponse.headers.get = () => null;
+
+      mockFetch.mockResolvedValueOnce(errorResponse);
+
+      let thrownError;
+      try {
+        await api.projectFinancialsRanking({ metric: 'fees', chain: 'nonsense' });
+      } catch (error) {
+        thrownError = error;
+      }
+
+      expect(thrownError.status).toBe(422);
+      expect(thrownError.message).toContain("Unknown chain 'nonsense'");
+      expect(thrownError.details.valid_chains).toEqual(validChains);
+    });
+
     it('should map "Insufficient credits" to CREDITS_EXHAUSTED error code', async () => {
       if (LIVE_TEST) return;
 

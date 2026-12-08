@@ -98,11 +98,14 @@ function isValueless(opt) {
 /**
  * Values to offer after an option. Explicit `enum` first; `--chain` under the
  * research tree falls back to schema.chains, which is exactly the list the
- * research endpoints accept. Trade/bridge chains are narrower and are left to
- * their own enums rather than guessed at.
+ * research endpoints accept. A `--chain` with a `chainNamespace` (project
+ * financials ranking) takes another data source's chain IDs, which live in
+ * the API data rather than offline, so it gets no static values. Trade/bridge
+ * chains are narrower and are left to their own enums rather than guessed at.
  */
 function optionValues(path, name, opt, schema) {
   if (Array.isArray(opt.enum)) return safeList(opt.enum);
+  if (typeof opt.chainNamespace === 'string') return [];
   if (name === 'chain' && path.split(' ')[0] === 'research') return safeList(schema.chains || []);
   return [];
 }

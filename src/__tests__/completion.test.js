@@ -105,6 +105,13 @@ describe('buildCompletionSpec', () => {
     expect(netflow.options.find(o => o.name === '--chain').values).toEqual(SCHEMA.chains);
   });
 
+  it('offers no static values for a --chain with its own chainNamespace', () => {
+    const ranking = spec.nodes.find(n => n.path === 'research project-financials ranking');
+    expect(ranking.options.find(o => o.name === '--chain').values).toEqual([]);
+    const netflow = spec.nodes.find(n => n.path === 'research smart-money netflow');
+    expect(netflow.options.find(o => o.name === '--chain').values).toEqual(SCHEMA.chains);
+  });
+
   it('leaves --chain alone outside the research tree', () => {
     const quote = spec.nodes.find(n => n.path === 'trade quote');
     expect(quote.options.find(o => o.name === '--chain').values).toEqual([]);

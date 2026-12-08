@@ -232,6 +232,16 @@ describe('CLI Smoke Tests', () => {
     expect(json.error).toContain(message);
   });
 
+  it('lists project-financials as a research category, not a subcommand, and still routes it', () => {
+    const { stdout } = runCLI('research help');
+    const { data } = JSON.parse(stdout);
+    expect(data.categories).toContain('project-financials');
+    expect(data.subcommands).not.toContain('project-financials');
+    const help = runCLI('research project-financials --help');
+    expect(help.exitCode ?? 0).toBe(0);
+    expect(help.stdout).toContain('ranking');
+  });
+
   it('no longer lists prediction-market among the research categories', () => {
     const { stdout } = runCLI('research help');
     expect(JSON.parse(stdout).data.categories).not.toContain('prediction-market');

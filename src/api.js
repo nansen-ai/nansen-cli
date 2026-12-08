@@ -1660,6 +1660,52 @@ export class NansenAPI {
     });
   }
 
+  // ============= Project Financials Endpoints (v1beta1) =============
+  // Beta routes, subject to change without notice. Fields left undefined are
+  // dropped from the JSON body, so the API's defaults apply.
+
+  async projectFinancialsProjects(params = {}) {
+    const { projectIds, sectors, search, hasMetrics, includeProjectsWithoutData, pagination } = params;
+    return this.request('/api/v1beta1/project-financials/projects', {
+      project_ids: projectIds,
+      sectors,
+      search,
+      has_metrics: hasMetrics,
+      include_projects_without_data: includeProjectsWithoutData,
+      pagination,
+    });
+  }
+
+  async projectFinancialsTimeseries(params = {}) {
+    const { projectIds, metrics, date, groupBy, interval } = params;
+    return this.request('/api/v1beta1/project-financials/timeseries', {
+      project_ids: projectIds,
+      metrics,
+      date,
+      group_by: groupBy,
+      interval,
+    });
+  }
+
+  async projectFinancialsRanking(params = {}) {
+    const { metric, window, sectors, chain, direction, pagination } = params;
+    return this.request('/api/v1beta1/project-financials/ranking', {
+      metric,
+      window,
+      sectors,
+      chain,
+      direction,
+      pagination,
+    });
+  }
+
+  async projectFinancialsSummary(params = {}) {
+    const { projectIds } = params;
+    return this.request('/api/v1beta1/project-financials/summary', {
+      project_ids: projectIds,
+    });
+  }
+
   // ============= Smart Money Endpoints =============
   
   async smartMoneyNetflow(params = {}) {

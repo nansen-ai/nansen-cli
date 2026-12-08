@@ -17,7 +17,7 @@ import { buildFeedbackCommands, feedbackErrorText } from './commands/feedback.js
 import { buildAgentCommands } from './commands/agent.js';
 import { buildMcpCommands } from './commands/mcp.js';
 import { buildCompletionCommands } from './commands/completion.js';
-import { buildResearchCommands, RESEARCH_HISTORICAL_SUBCOMMANDS, RESEARCH_SUBCOMMANDS } from './commands/research.js';
+import { buildResearchCommands, RESEARCH_HISTORICAL_SUBCOMMANDS, RESEARCH_SUBCOMMAND_GROUPS, RESEARCH_SUBCOMMANDS } from './commands/research.js';
 import { buildPagination, parseSort, parseCsvOption, rejectBlankOption, parseFiltersOption, withDateRangeMeta } from './query-options.js';
 import { resolveResearchCommand, validateResearchInput, validateDeclaredOptions, supportedChains, UNAVAILABLE_COMMANDS, SUBCOMMAND_ALIASES, validateOutputOptions, validateFieldSelection, unknownCommandError, normalizeFilterAddresses } from './input-validation.js';
 import { enableAutoPagination, DEFAULT_MAX_PAGES, MAX_PAGES_LIMIT, locateRows } from './auto-paginate.js';
@@ -659,6 +659,22 @@ export function isUsageError(errorData, { pretty, table, csv, stream, isTTY }) {
   if (errorData.status != null) return false;
   if (pretty || table || csv || stream) return false;
   return !!isTTY;
+}
+
+/**
+ * Data-source credit for a response that carries an `attribution` object
+ * ({ source, url }, as the project financials routes return). The JSON
+ * envelope keeps it; table, CSV, NDJSON and a --fields list without
+ * `attribution` or `attribution.source` drop it, so name the source on stderr instead. Null when
+ * nothing is dropped or there is no attribution.
+ */
+export function attributionNote(result, { fields, table, csv, stream } = {}) {
+  const attribution = result && typeof result === 'object' && !Array.isArray(result) ? result.attribution : undefined;
+  if (!attribution || typeof attribution !== 'object' || typeof attribution.source !== 'string' || !attribution.source.trim()) return null;
+  const dropped = table || csv || stream || (fields && !fields.some(field => field === 'attribution' || field === 'attribution.source'));
+  if (!dropped) return null;
+  const url = typeof attribution.url === 'string' && attribution.url.trim() ? ` (${attribution.url.trim()})` : '';
+  return `Data: ${attribution.source.trim()}${url}`;
 }
 
 // Format error data (returns object, does not exit)
@@ -2355,8 +2371,8 @@ export function buildCommands(deps = {}) {
     const rawCategory = args[0];
     if (!rawCategory || rawCategory === 'help') {
       return {
-        categories: [...RESEARCH_CATEGORIES],
-        subcommands: [...RESEARCH_SUBCOMMANDS],
+        categories: [...RESEARCH_CATEGORIES, ...RESEARCH_SUBCOMMAND_GROUPS],
+        subcommands: [...RESEARCH_SUBCOMMANDS].filter(name => !RESEARCH_SUBCOMMAND_GROUPS.has(name)),
         historical: [...RESEARCH_HISTORICAL_SUBCOMMANDS],
         aliases: RESEARCH_CATEGORY_ALIASES,
         description: 'Research and analytics commands',
@@ -3150,6 +3166,8 @@ export async function runCLI(rawArgs, deps = {}) {
     // Apply field filtering if --fields is specified. A name that matches
     // nothing is an error, not an empty success (API-1081).
     const fields = parseFields(options.fields);
+    const credit = attributionNote(result, { fields, table, csv, stream });
+    if (credit) errorOutput(credit);
     if (fields) {
       validateFieldSelection(result, fields, {
         path: researchCommand?.path ?? `nansen ${fullCommand}`,

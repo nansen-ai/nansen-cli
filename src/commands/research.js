@@ -7,6 +7,7 @@
 import { NansenError, ErrorCode } from '../api.js';
 import { buildPagination, parseSort, rejectBlankOption, parseFiltersOption, withDateRangeMeta } from '../query-options.js';
 import { unknownCommandError } from '../input-validation.js';
+import { runProjectFinancials } from './project-financials.js';
 
 const SUBCOMMANDS = [
   'historical-dex-trades',
@@ -24,7 +25,11 @@ const SUBCOMMANDS = [
 ];
 
 export const RESEARCH_HISTORICAL_SUBCOMMANDS = new Set(SUBCOMMANDS);
-export const RESEARCH_SUBCOMMANDS = new Set(['chain-rank', 'token-sectors', 'address-premium-labels', 'smart-money-pnl-leaderboard', 'position-intelligence', 'perp-pnl-summary', 'transaction-with-token-transfer-lookup', ...SUBCOMMANDS]);
+// Research commands that group their own subcommands (`research project-financials
+// ranking`). They route through this module like the other subcommands, but
+// `nansen research` lists them under `categories`, next to `token` or `profiler`.
+export const RESEARCH_SUBCOMMAND_GROUPS = new Set(['project-financials']);
+export const RESEARCH_SUBCOMMANDS = new Set(['chain-rank', 'token-sectors', 'address-premium-labels', 'smart-money-pnl-leaderboard', 'position-intelligence', 'perp-pnl-summary', 'transaction-with-token-transfer-lookup', 'project-financials', ...SUBCOMMANDS]);
 
 const CHAIN_RANK_TIMEFRAMES = new Set([7, 30, 365]);
 const CHAIN_RANK_CHAIN_TYPES = new Set(['all', 'evm']);
@@ -101,6 +106,7 @@ SUBCOMMANDS:
   perp-pnl-summary                  Summarize realized Hyperliquid PnL for an address
   transaction-with-token-transfer-lookup
                                    Look up a transaction and its token/NFT transfers
+  project-financials                Project revenue, fees and other financials (beta)
   historical-dex-trades             Historical DEX trades for a token
   historical-pnl-leaderboard        Historical PnL leaderboard for a token
   historical-token-flow-summary     Historical token flow summary
@@ -230,6 +236,11 @@ export function buildResearchCommands(deps = {}) {
 
       if (!RESEARCH_SUBCOMMANDS.has(sub)) {
         throw unknownCommandError('research subcommand', sub, [...RESEARCH_SUBCOMMANDS]);
+      }
+
+      // A category with its own subcommands and help (beta).
+      if (sub === 'project-financials') {
+        return runProjectFinancials(args.slice(1), apiInstance, flags, options, { log });
       }
 
       if (flags.help || flags.h || args[1] === 'help') {
