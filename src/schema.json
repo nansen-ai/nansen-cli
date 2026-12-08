@@ -2295,7 +2295,7 @@
                 "chain": {
                   "type": "string",
                   "chainNamespace": "project-financials",
-                  "description": "Rank by this chain's amounts only, using the chain IDs the projects command returns (not Nansen chain names); omit to rank by project totals"
+                  "description": "Rank by this chain's amounts only, using a chain from the projects command's chains (e.g. ethereum, bnb); all ranks only projects whose data is not split by chain; an unknown chain is rejected with the list of valid chains; omit to rank by project totals"
                 },
                 "direction": {
                   "type": "string",

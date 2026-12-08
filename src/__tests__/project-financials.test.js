@@ -114,9 +114,11 @@ describe('project-financials request bodies', () => {
     expect(calls[0].body).toEqual({ metric: 'fees', window: '24h' });
   });
 
-  it('ranking sends --chain as given: project chain IDs are not Nansen chain names', async () => {
+  it('ranking sends --chain as given: the API owns the project chain list and its renames', async () => {
     const { calls } = await run(pf('ranking', '--metric', 'fees', '--chain', 'bsc'));
     expect(calls[0].body).toEqual({ metric: 'fees', chain: 'bsc' });
+    // A source-only chain that Nansen does not support is not rejected locally
+    expect((await run(pf('ranking', '--metric', 'fees', '--chain', 'fantom'))).calls[0].body).toEqual({ metric: 'fees', chain: 'fantom' });
   });
 
   it('a Nansen --chain on other research commands is still normalised (eth -> ethereum)', async () => {

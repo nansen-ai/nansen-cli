@@ -700,7 +700,7 @@ describe('schema-wide checks', () => {
     const freeText = new Set(['/api/v1/search/general']);
     const missing = leaves
       .filter(([, leaf]) => (leaf.options?.chain || leaf.options?.chains) && !leaf.options?.chain?.enum && !leaf.options?.chains?.enum)
-      // Another data source's chain IDs (project financials) are sent as given.
+      // Another data source's chain list (project financials) is sent as given.
       .filter(([, leaf]) => !isForeignChainOption(leaf, leaf.options.chain ? 'chain' : 'chains'))
       .filter(([, leaf]) => !freeText.has(leaf.endpoint) && !supportedChains(leaf, leaf.options.chain ? 'chain' : 'chains', API_ENDPOINTS)?.length)
       .map(([words]) => words.join(' '));

@@ -340,9 +340,11 @@ function chainErrors(path, leaf, option, value, endpoints, knownChains, given) {
 }
 
 /**
- * True when a --chain/--chains option takes another data source's chain IDs
- * (`chainNamespace` in the schema), such as project financials' chain IDs.
- * Those are sent as given: no Nansen alias rewrite (bsc -> bnb) and no
+ * True when a --chain/--chains option takes chains from another data source's
+ * own list (`chainNamespace` in the schema), such as project financials'
+ * chains: Nansen names where Nansen has the chain, the source's IDs for the
+ * many it doesn't. Those are sent as given: the API owns that list and its
+ * renames, so no Nansen alias rewrite (fantom -> ftm would miss) and no
  * supported-chain check.
  */
 export function isForeignChainOption(leaf, option) {
