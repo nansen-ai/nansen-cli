@@ -2087,10 +2087,13 @@ describe('nansen help <topic|command>', () => {
       const output = vi.fn();
       const exit = vi.fn();
       const NansenAPIClass = vi.fn();
-      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      // Help may refresh the cost map from the OpenAPI spec; nothing else may be fetched.
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline in tests'));
       try {
         const result = await runCLI(args, { output, errorOutput: () => {}, exit, NansenAPIClass });
-        return { result, text: output.mock.calls.map(call => call[0]).join('\n'), exit, NansenAPIClass, fetchSpy };
+        // Read before mockRestore(), which clears the call history.
+        const fetched = fetchSpy.mock.calls.map(([url]) => new URL(String(url)).pathname);
+        return { result, text: output.mock.calls.map(call => call[0]).join('\n'), exit, NansenAPIClass, fetched };
       } finally {
         fetchSpy.mockRestore();
       }
@@ -2117,7 +2120,7 @@ describe('nansen help <topic|command>', () => {
       expect(viaWord.text).toContain(`${expected} — `);
       expect(viaWord.exit).not.toHaveBeenCalled();
       expect(viaWord.NansenAPIClass).not.toHaveBeenCalled();
-      expect(viaWord.fetchSpy).not.toHaveBeenCalled();
+      expect(viaWord.fetched.filter(path => path !== '/openapi.json')).toEqual([]);
     });
 
     it('fails an unknown subcommand followed by help like --help does', async () => {
@@ -2139,7 +2142,7 @@ describe('nansen help <topic|command>', () => {
     it('leaves one-level commands and category listings as they were', async () => {
       const chainRank = await renderWithApi(['research', 'chain-rank', 'help']);
       expect(chainRank.result).toEqual({ type: 'no-output', command: 'research' });
-      expect(chainRank.fetchSpy).not.toHaveBeenCalled();
+      expect(chainRank.fetched.filter(path => path !== '/openapi.json')).toEqual([]);
       const category = await renderWithApi(['research', 'token', 'help']);
       expect(category.result.data.commands).toContain('screener');
       // `help` is the query of `research search`, not a help request.
