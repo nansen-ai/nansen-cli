@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.10.0
+
+### Minor Changes
+
+- [#904](https://github.com/nansen-ai/nansen-cli/pull/904) [`6b8d8ee`](https://github.com/nansen-ai/nansen-cli/commit/6b8d8eed9116dcfe20d7f4fd0dd759a06bdf564e) Thanks [@kome12](https://github.com/kome12)! - Add `nansen research project-financials projects|timeseries|ranking|summary` for the beta project financials API (`/api/v1beta1/project-financials/`): revenue, fees, earnings, TVL, treasury and other financials per project, from Token Terminal. These commands follow a v1beta1 API, so their options and output may change without notice. JSON output includes the response's `attribution`; table, CSV, stream and `--fields` output name the source on stderr. List options such as `--metrics fees,revenue` now check each comma-separated value against the allowed values.
+
+### Patch Changes
+
+- [#910](https://github.com/nansen-ai/nansen-cli/pull/910) [`c5391e6`](https://github.com/nansen-ai/nansen-cli/commit/c5391e64854e385a47a1763babf5ff315c65025a) Thanks [@tmlhendup02](https://github.com/tmlhendup02)! - `help` after a research subcommand (`nansen research token screener help`, `nansen perp leaderboard help`) now prints the same page as `--help` instead of running the command and spending credits.
+
+- [#906](https://github.com/nansen-ai/nansen-cli/pull/906) [`9a6222d`](https://github.com/nansen-ai/nansen-cli/commit/9a6222d7f8ae8e7bb7076be81dc7a37874438ffe) Thanks [@wolfgang1211](https://github.com/wolfgang1211)! - Validate JSON `--order-by` directions in `nansen research` before calling the API, showing a JSON example for invalid directions and preserving case-insensitive `ASC`/`DESC` and the default `DESC` for explicit blank directions.
+
 ## 2.9.1
 
 ### Patch Changes
