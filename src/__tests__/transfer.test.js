@@ -893,6 +893,21 @@ describe('sendTokens integration', () => {
       await expect(getTokenInfo('https://rpc.test', MINT)).rejects.toThrow(/Could not determine decimals.*did not return parsed token data/);
     });
 
+    // An RPC node that accepts the connection and never answers used to hang
+    // `nansen send` forever: the fetch carried no abort signal.
+    test('gives every RPC request an abort signal so a silent node cannot hang the CLI', async () => {
+      mockAccountInfo({ owner: TOKEN_2022, data: { parsed: { info: { decimals: 6 } } } });
+      await getTokenInfo('https://rpc.test', MINT);
+      expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    });
+
+    test('names the RPC method when the request times out', async () => {
+      fetch.mockImplementation(async () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      });
+      await expect(getTokenInfo('https://rpc.test', MINT)).rejects.toThrow(/getAccountInfo.*timed out/);
+    });
+
     test('fails when parsed data carries no decimals field', async () => {
       mockAccountInfo({ owner: TOKEN_2022, data: { parsed: { info: { supply: '1' } } } });
       await expect(getTokenInfo('https://rpc.test', MINT)).rejects.toThrow(/Could not determine decimals/);

@@ -135,12 +135,27 @@ function formatAmount(rawAmount, decimals) {
 
 // ============= RPC =============
 
+// A node that accepts the connection and never answers must not hang the CLI.
+const RPC_TIMEOUT_MS = 30_000;
+
 async function rpcCall(url, method, params = [], context = {}) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+    });
+  } catch (e) {
+    if (e?.name === 'TimeoutError') {
+      throw new Error(
+        `RPC ${method} timed out after ${RPC_TIMEOUT_MS / 1000}s. The node may still have processed it; check the chain explorer before retrying.`,
+        { cause: e },
+      );
+    }
+    throw e;
+  }
   let data;
   try {
     data = await response.json();
