@@ -234,6 +234,15 @@ describe('resolveResearchCommand', () => {
     expect(resolveResearchCommand(SCHEMA, 'wallet', ['list'])).toBeNull();
   });
 
+  it('rejects a trailing help on a subcommand if it ever reaches validation', () => {
+    // cli.js turns `<sub> help` into --help first. Anything that skips that
+    // step must fail here, not send the request.
+    expect(resolveResearchCommand(SCHEMA, 'token', ['screener', 'help']).positional).toEqual(['help']);
+    const error = check('token screener help', { chain: 'solana' });
+    expect(error.code).toBe('INVALID_PARAMS');
+    expect(error.message).toContain('For help, run: nansen token screener --help.');
+  });
+
   it('leaves the removed points category to its handler although the schema omits it', () => {
     expect(SCHEMA.commands.research.subcommands.points).toBeUndefined();
     expect(resolveResearchCommand(SCHEMA, 'research', ['points', 'leaderboard'])).toBeNull();

@@ -136,7 +136,9 @@ export const UNAVAILABLE_COMMANDS = new Set(['points']);
 
 /**
  * The research schema entry a command line runs, or null when the command is
- * not a research command (or asks for help). Throws UNKNOWN_COMMAND for a
+ * not a research command (or asks for a category's help). A trailing `help`
+ * after a subcommand is returned as a positional: cli.js turns it into
+ * `--help` before it gets here, and validation rejects it anywhere else. Throws UNKNOWN_COMMAND for a
  * category or subcommand that does not exist.
  *
  * Returns { path, leaf, positional } where `positional` is the arguments after
@@ -183,7 +185,6 @@ export function resolveResearchCommand(schema, command, subArgs) {
   if (!leaf) {
     throw unknownCommandError(`${category} subcommand`, rawSub, Object.keys(entry.subcommands));
   }
-  if (rest[1] === 'help') return null;
   return { path: `nansen ${prefix} ${sub}`, leaf, positional: rest.slice(1) };
 }
 
@@ -588,6 +589,14 @@ export function validateResearchInput(resolved, { flags = {}, options = {}, endp
       continue;
     }
     errors.push(...valueErrors(name, spec, value));
+  }
+
+  // A `help` word the CLI did not turn into --help (`screener help extra`)
+  // would otherwise run the request. Other stray words are left as they were.
+  const takesPositional = Object.values(leaf.options || {}).some(spec => spec.positional);
+  if (!takesPositional && positional.includes('help')) {
+    errors.push(fieldError('help', 'unknown_field',
+      `Argument 'help' is not recognized by ${path}: it takes no positional arguments. For help, run: ${path} --help.`));
   }
 
   for (const [name, spec] of Object.entries(leaf.options || {})) {
