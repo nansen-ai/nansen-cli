@@ -2812,7 +2812,25 @@ export async function runCLI(rawArgs, deps = {}) {
   // Resolve command aliases
   const rawCommand = positional[0] || 'help';
   const command = COMMAND_ALIASES[rawCommand] || rawCommand;
-  const subArgs = positional.slice(1);
+  let subArgs = positional.slice(1);
+
+  // `nansen research token screener help` is the same request as `... --help`:
+  // without this it would send the request and spend credits.
+  // One-level commands (`research chain-rank help`) resolve to null and keep
+  // their own help handling.
+  if (!flags.help && !flags.h && subArgs.at(-1) === 'help') {
+    let resolved = null;
+    try {
+      resolved = resolveResearchCommand(SCHEMA, command, subArgs);
+    } catch {
+      // An unknown category or subcommand fails with UNKNOWN_COMMAND below.
+    }
+    if (resolved?.positional.length === 1) {
+      positional = positional.slice(0, -1);
+      subArgs = subArgs.slice(0, -1);
+      flags.help = true;
+    }
+  }
   const subcommand = subArgs[0];
 
   // `--debug` turns on the request trace for the rest of the process. Set

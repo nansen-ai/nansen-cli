@@ -270,9 +270,12 @@ describe('project-financials help', () => {
     for (const sub of ['projects', 'timeseries', 'ranking', 'summary']) expect(text).toContain(`  ${sub} `);
   });
 
-  it('`<sub> help` prints help instead of sending a request', async () => {
-    const { text, calls } = await logged(pf('summary', 'help'));
-    expect(calls).toEqual([]);
-    expect(text).toContain('nansen research project-financials summary --help');
+  it('`<sub> help` prints the same page as `<sub> --help` instead of sending a request', async () => {
+    const viaWord = await run(pf('summary', 'help'));
+    const viaFlag = await run(pf('summary', '--help'));
+    expect(viaWord.calls).toEqual([]);
+    expect(viaWord.exitCode).toBeNull();
+    expect(viaWord.outputs.join('\n')).toContain('project-financials summary — Financial summary');
+    expect(viaWord.outputs).toEqual(viaFlag.outputs);
   });
 });

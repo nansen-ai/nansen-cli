@@ -2080,6 +2080,84 @@ describe('nansen help <topic|command>', () => {
     expect(viaHelp.text).not.toBe('');
   });
 
+  // A trailing `help` after a nested research command used to run the command
+  // and spend credits. It must print the same page as --help, with no request.
+  describe('trailing help after a research subcommand', () => {
+    const renderWithApi = async (args) => {
+      const output = vi.fn();
+      const exit = vi.fn();
+      const NansenAPIClass = vi.fn();
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      try {
+        const result = await runCLI(args, { output, errorOutput: () => {}, exit, NansenAPIClass });
+        return { result, text: output.mock.calls.map(call => call[0]).join('\n'), exit, NansenAPIClass, fetchSpy };
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    };
+
+    it.each([
+      [['research', 'token', 'screener'], 'token screener'],
+      [['research', 'smart-money', 'netflow'], 'smart-money netflow'],
+      [['research', 'profiler', 'balance'], 'profiler balance'],
+      [['research', 'profiler', 'batch'], 'profiler batch'],
+      [['research', 'perp', 'screener'], 'perp screener'],
+      [['research', 'tgm', 'screener'], 'token screener'],
+      [['research', 'project-financials', 'ranking'], 'project-financials ranking'],
+      [['token', 'screener'], 'token screener'],
+      [['tgm', 'screener'], 'token screener'],
+      [['sm', 'netflow'], 'smart-money netflow'],
+      [['perp', 'screener'], 'perp screener'],
+      [['perp', 'leaderboard'], 'perp leaderboard'],
+    ])('%j help prints the same as --help and sends no request', async (path, expected) => {
+      const viaWord = await renderWithApi([...path, 'help']);
+      const viaFlag = await renderWithApi([...path, '--help']);
+      expect(viaWord.result.type).toBe('subcommand-help');
+      expect(viaWord.text).toBe(viaFlag.text);
+      expect(viaWord.text).toContain(`${expected} — `);
+      expect(viaWord.exit).not.toHaveBeenCalled();
+      expect(viaWord.NansenAPIClass).not.toHaveBeenCalled();
+      expect(viaWord.fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('fails an unknown subcommand followed by help like --help does', async () => {
+      const { result, exit, NansenAPIClass } = await renderWithApi(['research', 'token', 'nonexistent', 'help']);
+      expect(result.data.code).toBe('UNKNOWN_COMMAND');
+      expect(result.data.error).toContain('Unknown token subcommand: nonexistent');
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(NansenAPIClass).not.toHaveBeenCalled();
+    });
+
+    it('rejects help that is not the last word instead of running the command', async () => {
+      const { result, exit, NansenAPIClass } = await renderWithApi(['research', 'token', 'screener', 'help', 'extra']);
+      expect(result.type).toBe('error');
+      expect(result.data.error).toContain('For help, run: nansen research token screener --help.');
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(NansenAPIClass).not.toHaveBeenCalled();
+    });
+
+    it('leaves one-level commands and category listings as they were', async () => {
+      const chainRank = await renderWithApi(['research', 'chain-rank', 'help']);
+      expect(chainRank.result).toEqual({ type: 'no-output', command: 'research' });
+      expect(chainRank.fetchSpy).not.toHaveBeenCalled();
+      const category = await renderWithApi(['research', 'token', 'help']);
+      expect(category.result.data.commands).toContain('screener');
+      // `help` is the query of `research search`, not a help request.
+      const search = await renderWithApi(['research', 'search', 'help']);
+      expect(search.NansenAPIClass).toHaveBeenCalled();
+    });
+
+    it('still runs the command without help', async () => {
+      const tokenScreener = vi.fn().mockResolvedValue({ data: [] });
+      const output = vi.fn();
+      await runCLI(['research', 'token', 'screener', '--chain', 'solana'], {
+        output, errorOutput: () => {}, exit: vi.fn(),
+        NansenAPIClass: vi.fn(function() { return { tokenScreener }; }),
+      });
+      expect(tokenScreener).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // Removed commands (and typos) must not answer --help with a parent listing
   // and exit 0: that reads as "this command exists".
   it.each([
