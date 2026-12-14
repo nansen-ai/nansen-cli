@@ -188,15 +188,17 @@ describe('credits line reports what was deducted', () => {
       NansenAPIClass: function MockAPI() {
         this.lastResponseMeta = meta;
         this.lastEndpoint = '/api/v1/tgm/holders';
-        Object.assign(this, extra);
         this.tokenHolders = vi.fn().mockResolvedValue({ data: [] });
+        Object.assign(this, extra);
       },
     });
     return errors.filter(line => line.startsWith('Credits:'));
   };
 
   it('prints a zero charge with the listed price when a rejected call was not charged', async () => {
-    expect(await run({ credits: { used: 0, remaining: 100, cost: 1 } })).toEqual(['Credits: 0 (this call; listed price 1)']);
+    const { NansenError } = await import('../api.js');
+    const tokenHolders = vi.fn().mockRejectedValue(new NansenError('Too many items', 'VALIDATION_ERROR', 422));
+    expect(await run({ credits: { used: 0, remaining: 100, cost: 1 } }, { tokenHolders })).toEqual(['Credits: 0 (this call; listed price 1)']);
   });
 
   it('prints the charge alone when used and cost agree', async () => {
