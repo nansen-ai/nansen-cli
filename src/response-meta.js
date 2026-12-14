@@ -91,8 +91,8 @@ export function readResponseMeta(response) {
     meta.requestId = requestId;
   }
   if (used !== null || remaining !== null || cost !== null) {
-    // cost is the server's authoritative pre-flight price for this call;
-    // used is what was actually deducted. They can disagree (e.g. free rails).
+    // cost is the server's listed price for this call; used is what was
+    // actually deducted. They can disagree (e.g. free rails, rejected calls).
     meta.credits = { used, remaining, cost };
   }
   if (limit !== null || rateRemaining !== null || resetSeconds !== null) {
@@ -193,7 +193,8 @@ export function creditWarning(meta) {
   if (remaining === 0) {
     return '⚠️  Out of API credits. Top up at https://app.nansen.ai/api?tab=api';
   }
-  // The cost header is the authoritative charge; used is the fallback.
+  // Compare against the listed price, which the next call will need; used is
+  // the fallback. used can be lower (a rejected call is not charged).
   const charged = cost ?? used;
   if (charged !== null && charged > 0 && remaining < charged) {
     const livePages = meta?.pagination?.livePages;

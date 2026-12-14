@@ -80,13 +80,16 @@ export function formatCost({ free, pro }) {
 /**
  * What did (or would) this call cost?
  *
- * Prefers the authoritative cost response header, then the spec-derived
- * estimate for the endpoint, else null.
- * Returns { cost, source: 'header' } or { estimate: { free, pro }, source: 'estimate' }.
+ * Prefers the credits-used header (what was deducted), then the cost header
+ * (the listed price, which a rejected or free call does not pay), then the
+ * spec-derived estimate for the endpoint, else null.
+ * Returns { used, cost, source: 'header' } (either may be null, not both) or
+ * { estimate: { free, pro }, source: 'estimate' }.
  */
 export function creditsCharged(meta, endpoint) {
-  const charged = meta?.credits?.cost;
-  if (charged != null) return { cost: charged, source: 'header' };
+  const used = meta?.credits?.used ?? null;
+  const cost = meta?.credits?.cost ?? null;
+  if (used !== null || cost !== null) return { used, cost, source: 'header' };
   let estimate = endpoint ? getCostForEndpoint(endpoint) : null;
   const livePages = meta?.pagination?.livePages;
   if (estimate != null && Number.isSafeInteger(livePages) && livePages > 1) {

@@ -2727,7 +2727,11 @@ function emitResponseMetadata(api, errorOutput) {
     } else if (paginationMeta?.livePages > 1) scope = `${paginationMeta.livePages} page requests`;
     else if (paginationMeta?.livePages === 1) scope = '1 page request';
     else if (paginationMeta?.livePages === 0) scope = 'cached traversal';
-    errorOutput(`Credits: ${charged.cost} (${scope})`);
+    const { used, cost } = charged;
+    // Report what was deducted; name the listed price when the API charged
+    // something else (a rejected request is not charged, for example).
+    if (used !== null && cost !== null && used !== cost) scope += `; listed price ${cost}`;
+    errorOutput(`Credits: ${used ?? cost} (${scope})`);
   } else if (charged?.source === 'estimate') {
     const { free, pro } = charged.estimate;
     const amount = free === pro ? free : `${free} free / ${pro} pro`;
