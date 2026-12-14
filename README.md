@@ -641,7 +641,7 @@ Research commands check their options before calling the API: an unknown or igno
 | Field | Meaning |
 |-------|---------|
 | `requestId` | Identifies this call end to end. Quote it in any support report. Opaque — do not parse it. Also hoisted to the top level of the error envelope. |
-| `credits` | `used`, `remaining`, `cost` (the authoritative charge for this call) |
+| `credits` | `used` (credits deducted), `remaining`, `cost` (the listed price; can be higher than `used`, for example on a rejected request) |
 | `rateLimit` | `limit`, `remaining`, `resetSeconds` |
 
 Any field may be absent or `null`, meaning unknown — never assume zero. A low-balance warning goes to **stderr**, so stdout stays pure JSON.

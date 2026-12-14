@@ -3602,7 +3602,7 @@ describe('runCLI', () => {
 
     await runCLI(['smart-money', 'netflow'], deps);
 
-    expect(errors).toEqual(['ℹ️  Plan notice', 'Credits: 7 (this call)']);
+    expect(errors).toEqual(['ℹ️  Plan notice', 'Credits: 5 (this call; listed price 7)']);
     expect(outputs).toHaveLength(1);
     expect(JSON.parse(outputs[0])).toEqual({ success: true, data: { data: [], _meta: { defaults: { chain: 'solana' } } } });
   });
@@ -3620,7 +3620,7 @@ describe('runCLI', () => {
     const result = await runCLI(['smart-money', 'netflow', '--fields', 'no_such_field'], deps);
 
     expect(result.type).toBe('error');
-    expect(errors).toEqual(['Credits: 7 (this call)']);
+    expect(errors).toEqual(['Credits: 5 (this call; listed price 7)']);
     expect(outputs).toHaveLength(1);
   });
 

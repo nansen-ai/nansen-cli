@@ -1,5 +1,5 @@
 /**
- * creditsCharged — authoritative header cost vs spec-derived estimate.
+ * creditsCharged — credit headers (used, then listed cost) vs spec-derived estimate.
  *
  * cost-cache.js resolves ~/.nansen at import time, so each test re-imports the
  * module with HOME pointed at a fresh temp dir (same pattern as keychain.test.js).
@@ -34,22 +34,30 @@ describe('creditsCharged', () => {
     fs.writeFileSync(path.join(dir, 'cost-map.json'), JSON.stringify({ costs, fetchedAt: Date.now() }));
   }
 
-  it('prefers the header cost over any estimate', () => {
+  it('prefers the headers over any estimate and keeps both', () => {
     seedCache({ '/api/v1/foo': { free: 3, pro: 5 } });
     const result = creditsCharged({ credits: { used: 5, remaining: 100, cost: 7 } }, '/api/v1/foo');
-    expect(result).toEqual({ cost: 7, source: 'header' });
+    expect(result).toEqual({ used: 5, cost: 7, source: 'header' });
   });
 
-  it('falls back to the spec estimate when the cost header is absent', () => {
+  it('uses the credits-used header when the cost header is absent', () => {
     seedCache({ '/api/v1/foo': { free: 3, pro: 5 } });
     const result = creditsCharged({ credits: { used: 5, remaining: 100, cost: null } }, '/api/v1/foo');
+    expect(result).toEqual({ used: 5, cost: null, source: 'header' });
+  });
+
+  it('falls back to the spec estimate when neither credit header arrived', () => {
+    seedCache({ '/api/v1/foo': { free: 3, pro: 5 } });
+    const result = creditsCharged({ credits: { used: null, remaining: 100, cost: null } }, '/api/v1/foo');
     expect(result).toEqual({ estimate: { free: 3, pro: 5 }, source: 'estimate' });
   });
 
   it('treats a zero charge as a value, not as absent', () => {
     seedCache({ '/api/v1/foo': { free: 3, pro: 5 } });
-    const result = creditsCharged({ credits: { used: null, remaining: 100, cost: 0 } }, '/api/v1/foo');
-    expect(result).toEqual({ cost: 0, source: 'header' });
+    expect(creditsCharged({ credits: { used: null, remaining: 100, cost: 0 } }, '/api/v1/foo'))
+      .toEqual({ used: null, cost: 0, source: 'header' });
+    expect(creditsCharged({ credits: { used: 0, remaining: 100, cost: 1 } }, '/api/v1/foo'))
+      .toEqual({ used: 0, cost: 1, source: 'header' });
   });
 
   it('falls back to the spec estimate when no headers arrived', () => {
@@ -61,7 +69,7 @@ describe('creditsCharged', () => {
   it('returns null when neither headers nor an estimate exist', () => {
     expect(creditsCharged(null, '/api/v1/unknown')).toBeNull();
     expect(creditsCharged(null, null)).toBeNull();
-    expect(creditsCharged({ credits: { used: 5, cost: null } }, '/api/v1/unknown')).toBeNull();
+    expect(creditsCharged({ credits: { used: null, remaining: 5, cost: null } }, '/api/v1/unknown')).toBeNull();
     expect(creditsCharged({ rateLimit: { limit: 1, remaining: 1, resetSeconds: 1 } }, null)).toBeNull();
   });
 

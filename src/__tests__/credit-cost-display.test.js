@@ -115,7 +115,7 @@ describe('estimated credits after a call with no cost header', () => {
       errorOutput: msg => errors.push(msg),
       exit: () => {},
       NansenAPIClass: function MockAPI() {
-        this.lastResponseMeta = { credits: { used: 5, remaining: 100, cost: null } };
+        this.lastResponseMeta = { credits: { used: null, remaining: 100, cost: null } };
         this.lastEndpoint = endpoint;
         this[method] = vi.fn().mockResolvedValue({ data: [] });
         this.tokenHolders = vi.fn().mockResolvedValue({ data: [] });
@@ -164,7 +164,7 @@ describe('estimated credits after a call with no cost header', () => {
         exit: () => {},
         NansenAPIClass: function MockAPI() {
           // A live call left its meta and endpoint, then a later call hit the cache.
-          this.lastResponseMeta = { credits: { used: 5, remaining: 100, cost } };
+          this.lastResponseMeta = { credits: { used: cost, remaining: 100, cost } };
           this.lastEndpoint = '/api/v1/tgm/holders';
           this.servedFromCache = true;
           this.tokenHolders = vi.fn().mockResolvedValue({ data: [] });
@@ -174,6 +174,52 @@ describe('estimated credits after a call with no cost header', () => {
     };
     expect(await run(5)).toEqual(['Credits: 5 (live call; the cached call was free)']);
     expect(await run(null)).toEqual(['Credits: ~5 (estimated, live call; the cached call was free)']);
+  });
+});
+
+describe('credits line reports what was deducted', () => {
+  const run = async (meta, extra = {}) => {
+    const cli = await import('../cli.js');
+    const errors = [];
+    await cli.runCLI(['research', 'token', 'holders', '--token', 'So11111111111111111111111111111111111111112', '--chain', 'solana'], {
+      output: () => {},
+      errorOutput: msg => errors.push(msg),
+      exit: () => {},
+      NansenAPIClass: function MockAPI() {
+        this.lastResponseMeta = meta;
+        this.lastEndpoint = '/api/v1/tgm/holders';
+        this.tokenHolders = vi.fn().mockResolvedValue({ data: [] });
+        Object.assign(this, extra);
+      },
+    });
+    return errors.filter(line => line.startsWith('Credits:'));
+  };
+
+  it('prints a zero charge with the listed price when a rejected call was not charged', async () => {
+    const { NansenError } = await import('../api.js');
+    const tokenHolders = vi.fn().mockRejectedValue(new NansenError('Too many items', 'VALIDATION_ERROR', 422));
+    expect(await run({ credits: { used: 0, remaining: 100, cost: 1 } }, { tokenHolders })).toEqual(['Credits: 0 (this call; listed price 1)']);
+  });
+
+  it('prints the charge alone when used and cost agree', async () => {
+    expect(await run({ credits: { used: 5, remaining: 100, cost: 5 } })).toEqual(['Credits: 5 (this call)']);
+  });
+
+  it('prints used when the cost header is absent', async () => {
+    expect(await run({ credits: { used: 3, remaining: 100, cost: null } })).toEqual(['Credits: 3 (this call)']);
+  });
+
+  it('falls back to cost when the credits-used header is absent', async () => {
+    expect(await run({ credits: { used: null, remaining: 100, cost: 4 } })).toEqual(['Credits: 4 (this call)']);
+  });
+
+  it('names the listed price for a paginated aggregate', async () => {
+    const paginatedResponseMeta = {
+      credits: { used: 0, remaining: 100, cost: 2 },
+      pagination: { pagesFetched: 2, livePages: 2, cachedPages: 0 },
+    };
+    expect(await run(null, { paginatedResponseMeta, paginatedEndpoint: '/api/v1/tgm/holders' }))
+      .toEqual(['Credits: 0 (2 page requests; listed price 2)']);
   });
 });
 
