@@ -1325,6 +1325,7 @@
         "optimism",
         "robinhood",
         "sei",
+        "solana",
         "starknet",
         "sui",
         "tron"
@@ -1332,6 +1333,7 @@
     },
     "/api/v1beta1/project-financials/projects": {
       "fields": [
+        "as_of_date",
         "has_metrics",
         "include_projects_without_data",
         "pagination",
@@ -1342,6 +1344,7 @@
     },
     "/api/v1beta1/project-financials/ranking": {
       "fields": [
+        "as_of_date",
         "chain",
         "direction",
         "metric",
@@ -1352,6 +1355,7 @@
     },
     "/api/v1beta1/project-financials/summary": {
       "fields": [
+        "as_of_date",
         "project_ids"
       ]
     },

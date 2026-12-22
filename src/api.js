@@ -1665,13 +1665,14 @@ export class NansenAPI {
   // dropped from the JSON body, so the API's defaults apply.
 
   async projectFinancialsProjects(params = {}) {
-    const { projectIds, sectors, search, hasMetrics, includeProjectsWithoutData, pagination } = params;
+    const { projectIds, sectors, search, hasMetrics, includeProjectsWithoutData, asOfDate, pagination } = params;
     return this.request('/api/v1beta1/project-financials/projects', {
       project_ids: projectIds,
       sectors,
       search,
       has_metrics: hasMetrics,
       include_projects_without_data: includeProjectsWithoutData,
+      as_of_date: asOfDate,
       pagination,
     });
   }
@@ -1688,21 +1689,23 @@ export class NansenAPI {
   }
 
   async projectFinancialsRanking(params = {}) {
-    const { metric, window, sectors, chain, direction, pagination } = params;
+    const { metric, window, sectors, chain, direction, asOfDate, pagination } = params;
     return this.request('/api/v1beta1/project-financials/ranking', {
       metric,
       window,
       sectors,
       chain,
       direction,
+      as_of_date: asOfDate,
       pagination,
     });
   }
 
   async projectFinancialsSummary(params = {}) {
-    const { projectIds } = params;
+    const { projectIds, asOfDate } = params;
     return this.request('/api/v1beta1/project-financials/summary', {
       project_ids: projectIds,
+      as_of_date: asOfDate,
     });
   }
 

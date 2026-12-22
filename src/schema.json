@@ -2167,6 +2167,11 @@
                 "include-projects-without-data": {
                   "type": "boolean",
                   "description": "Also list projects with no financial data yet (empty available_metrics and chains, null dates); the API leaves them out by default; sent as include_projects_without_data"
+                },
+                "as-of-date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "UTC date cutoff (YYYY-MM-DD), inclusive: metrics, chains and date range use only days on or before it, and a project with no data by then counts as without data. Names, sectors and entity stay current. Omit for the latest data; sent as as_of_date"
                 }
               },
               "returns": [
@@ -2308,6 +2313,11 @@
                     "desc"
                   ],
                   "description": "desc ranks the largest value first, asc the smallest (API default: desc)"
+                },
+                "as-of-date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "UTC date cutoff (YYYY-MM-DD), inclusive: the window ends on the latest complete day on or before it, and later days are not used. Names and sectors stay current. Omit for the latest data; sent as as_of_date"
                 }
               },
               "returns": [
@@ -2339,6 +2349,11 @@
                   ],
                   "required": true,
                   "description": "Project IDs, comma-separated or repeated (e.g. aave,hyperliquid), up to 10; sent as project_ids. Look IDs up with: nansen research project-financials projects --search <text>"
+                },
+                "as-of-date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "UTC date cutoff (YYYY-MM-DD), inclusive: coverage, values, windows, revenue extremes and treasury use only days on or before it; windows end on the latest complete day on or before it, returned as as_of_date, which can be earlier. Omit for the latest data; sent as as_of_date"
                 }
               },
               "pagination": false,
@@ -2355,7 +2370,8 @@
                 "attribution"
               ],
               "examples": [
-                "nansen research project-financials summary --projects aave,hyperliquid"
+                "nansen research project-financials summary --projects aave,hyperliquid",
+                "nansen research project-financials summary --projects aave --as-of-date 2026-06-30"
               ]
             }
           }
