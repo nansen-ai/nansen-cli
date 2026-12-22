@@ -148,6 +148,17 @@ describe('project-financials request bodies', () => {
     expect(calls).toEqual([{ endpoint: '/api/v1beta1/project-financials/summary', body: { project_ids: ['aave', 'hyperliquid'] } }]);
     expect(output.data.as_of_date).toBe('2026-12-05');
   });
+
+  it.each([
+    ['projects', []],
+    ['ranking', ['--metric', 'revenue']],
+    ['summary', ['--projects', 'aave']],
+  ])('%s sends --as-of-date as as_of_date', async (sub, args) => {
+    const { calls } = await run(pf(sub, ...args, '--as-of-date', '2026-06-30'));
+    expect(calls).toHaveLength(1);
+    expect(calls[0].endpoint).toBe(`/api/v1beta1/project-financials/${sub}`);
+    expect(calls[0].body.as_of_date).toBe('2026-06-30');
+  });
 });
 
 describe('project-financials validation (no request sent)', () => {
@@ -178,6 +189,12 @@ describe('project-financials validation (no request sent)', () => {
     const { calls, output } = await run(pf('projects', '--has-metrics', 'fees,revenue', '--has-metrics', 'nope'));
     expect(calls).toEqual([]);
     expect(output.details.errors.map(e => e.message)).toEqual([expect.stringMatching(/^Invalid value 'nope' for --has-metrics\./)]);
+  });
+
+  it('rejects an --as-of-date that is not a YYYY-MM-DD date', async () => {
+    const { calls, exitCode } = await run(pf('summary', '--projects', 'aave', '--as-of-date', '30/06/2026'));
+    expect(calls).toEqual([]);
+    expect(exitCode).toBe(1);
   });
 
   it('rejects pagination on timeseries and summary', async () => {

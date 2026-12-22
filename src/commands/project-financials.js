@@ -93,6 +93,7 @@ export async function runProjectFinancials(args, apiInstance, flags, options, { 
         search: options.search,
         hasMetrics: lower(list(options['has-metrics'])),
         includeProjectsWithoutData: bool(options, flags, 'include-projects-without-data'),
+        asOfDate: options['as-of-date'],
         pagination: buildPagination(options),
       });
     case 'timeseries':
@@ -110,10 +111,11 @@ export async function runProjectFinancials(args, apiInstance, flags, options, { 
         sectors: list(options.sectors),
         chain: options.chain,
         direction: options.direction === undefined ? undefined : String(options.direction).toUpperCase(),
+        asOfDate: options['as-of-date'],
         pagination: buildPagination(options),
       });
     case 'summary':
-      return apiInstance.projectFinancialsSummary({ projectIds: list(options.projects) });
+      return apiInstance.projectFinancialsSummary({ projectIds: list(options.projects), asOfDate: options['as-of-date'] });
   }
   return undefined;
 }
